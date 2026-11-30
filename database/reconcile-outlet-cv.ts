@@ -1,7 +1,13 @@
 import type { Connection, RowDataPacket } from "mysql2/promise";
 
 const SOURCE = "recap-20261130";
-const KEY = "REPLACE(UPPER(REGEXP_REPLACE(l.name,'[^A-Za-z0-9]','')),'SALTBREAD','')";
+const RAW_KEY = "REPLACE(UPPER(REGEXP_REPLACE(l.name,'[^A-Za-z0-9]','')),'SALTBREAD','')";
+// Exact legacy master names observed in production, corresponding to the same full recap outlet.
+const KEY = `CASE ${RAW_KEY}
+ WHEN 'ANAGREENLAKECITY' THEN 'ANAGREENLAKE'
+ WHEN 'JOJONIAGASKW' THEN 'JOJONIAGASINGKAWANG'
+ WHEN 'JOJOSUIPINYUH' THEN 'JOJOSUNGAIPINYUH'
+ ELSE ${RAW_KEY} END`;
 // Aiven's existing master tables and newly created tables may have different utf8mb4 collations.
 const text = (column: string) => `CONVERT(${column} USING utf8mb4) COLLATE utf8mb4_unicode_ci`;
 const OUTLET_KEY = text("r.outlet_key");

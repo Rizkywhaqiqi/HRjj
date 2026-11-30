@@ -25,7 +25,7 @@ async function main() {
     );
     if (Number(locks[0]?.acquired) !== 1)
       throw new Error("Schema migration lock unavailable");
-    for (const version of ["0018_finance_foundation.sql", "0019_outlet_companies.sql", "0020_complete_outlet_catalog.sql", "0021_reconcile_outlet_cv.sql"]) {
+    for (const version of ["0018_finance_foundation.sql", "0019_outlet_companies.sql", "0020_complete_outlet_catalog.sql", "0021_reconcile_outlet_cv.sql", "0022_reconcile_legacy_outlet_names.sql"]) {
     const [rows] = await conn.execute<RowDataPacket[]>(
       "SELECT checksum FROM schema_migrations WHERE version=?",
       [version],
@@ -41,7 +41,7 @@ async function main() {
     // Do not run older pending migrations or seeds against an existing production DB.
     await conn.query(sql);
     let outletReport;
-    if (version === "0021_reconcile_outlet_cv.sql") {
+    if (version === "0021_reconcile_outlet_cv.sql" || version === "0022_reconcile_legacy_outlet_names.sql") {
       await conn.beginTransaction();
       try {
         outletReport = await reconcileOutletCv(conn);

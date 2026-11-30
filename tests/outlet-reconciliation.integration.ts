@@ -21,11 +21,20 @@ test("recap corrects existing wrong CV/brand, preserves prior mapping, is idempo
   const [unrelated]=await conn.execute<ResultSetHeader>("INSERT INTO locations(brand_id,name) VALUES (?,?)",[wrong.brand_id,"Outlet tidak tercantum - rekonsiliasi"]);
   await conn.execute("INSERT INTO outlet_companies(location_id,company_id) VALUES (?,?)",[unrelated.insertId,wrong.id]);
   const [alias]=await conn.execute<ResultSetHeader>("INSERT INTO locations(brand_id,name) VALUES (?,?)",[wrong.brand_id,"Jojo--Ayani"]);
+  const legacyIds: {id:number;company:string}[]=[];
+  for(const [name,company] of [["Ana Greenlake City","CV Ana Bakery Indonesia"],["JOJO Niaga SKW","CV Jojo Natura Sentosa"],["JOJO Sui Pinyuh","CV Jojo Natura Sentosa"]]) {
+    const [r]=await conn.execute<ResultSetHeader>("INSERT INTO locations(brand_id,name) VALUES (?,?)",[wrong.brand_id,name]);
+    legacyIds.push({id:r.insertId,company});
+  }
   const [before]=await conn.query<RowDataPacket[]>("SELECT COUNT(*) total FROM employees");
   const report=await reconcileOutletCv(conn);
   assert.equal(report.coveredOutlets,35);assert.equal(report.conflicts,0);assert.ok(report.changedLocations>=2);
   const [corrected]=await conn.execute<RowDataPacket[]>("SELECT l.brand_id,oc.company_id FROM locations l JOIN outlet_companies oc ON oc.location_id=l.id WHERE l.id IN (?,?)",[id,alias.insertId]);
   assert.equal(corrected.length,2);for(const row of corrected){assert.equal(row.brand_id,right.brand_id);assert.equal(row.company_id,right.id);}
+  for(const legacy of legacyIds) {
+    const [r]=await conn.execute<RowDataPacket[]>("SELECT c.name FROM outlet_companies oc JOIN companies c ON c.id=oc.company_id WHERE oc.location_id=?",[legacy.id]);
+    assert.equal(r[0].name,legacy.company);
+  }
   const [backup]=await conn.execute<RowDataPacket[]>("SELECT old_brand_id,old_company_id FROM outlet_cv_reconciliation WHERE source_version='recap-20261130' AND location_id=?",[id]);
   assert.equal(backup[0].old_company_id,wrong.id);assert.equal(backup[0].old_brand_id,wrong.brand_id);
   const [unchanged]=await conn.execute<RowDataPacket[]>("SELECT company_id FROM outlet_companies WHERE location_id=?",[unrelated.insertId]);assert.equal(unchanged[0].company_id,wrong.id);

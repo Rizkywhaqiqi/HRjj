@@ -11,3 +11,5 @@ JOJO × JLY Suwignyo mengikuti JLY, CV Rasa Manis Nusantara, sesuai konfirmasi p
 Tabel employees, riwayat penempatan, kontrak, gaji dan snapshot surat tidak diperbarui. Perubahan ini memperbaiki master tempat kerja. Isi CV yang tersimpan pada profil karyawan lama tidak ditimpa oleh rekonsiliasi ini.
 
 Pencocokan antar tabel menggunakan konversi utf8mb4 dan collation utf8mb4_unicode_ci secara eksplisit. Ini menangani perbedaan collation tabel lama production dengan tabel acuan baru tanpa mengubah collation tabel aplikasi. Tes integrasi mereproduksi tabel acuan 0900_ai_ci berdampingan dengan master unicode_ci.
+
+Hasil 0021 production: 35 acuan tercakup, 38 lokasi cocok, 28 lokasi dikoreksi, 0 konflik. Migrasi 0022 melengkapi tiga nama lama yang teramati: Ana Greenlake City, JOJO Niaga SKW, JOJO Sui Pinyuh. JOJO Diponegoro SKW dan lokasi non-outlet memerlukan acuan tersendiri, sehingga tidak ditebak.
