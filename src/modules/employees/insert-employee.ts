@@ -99,6 +99,7 @@ export async function insertEmployeeRecord(
      WHERE l.id=? AND l.is_active=1 FOR SHARE`, [data.locationId]);
   const outlet = outlets[0];
   if (!outlet) throw new Error("Outlet tidak aktif.");
+  if (outlet.company_id == null) throw new Error("CV outlet belum diatur di Master Outlet.");
   if (outlet.company_id != null) {
     if (!outlet.company_active || outlet.company_brand_id !== data.brandId ||
         (data.companyId !== null && data.companyId !== outlet.company_id))

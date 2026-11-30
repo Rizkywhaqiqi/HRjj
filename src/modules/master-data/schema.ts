@@ -20,11 +20,6 @@ const requiredId = z.coerce.number().int().positive("Pilih data yang valid");
 
 export const entityIdSchema = z.object({ id: requiredId });
 
-const optionalId = z.preprocess(
-  (value) => (value === "" || value === null || value === undefined ? null : value),
-  z.coerce.number().int().positive().nullable(),
-);
-
 export const brandCreateSchema = z.object({
   code: z
     .string()
@@ -65,7 +60,8 @@ export const positionCreateSchema = z.object({
 export const positionUpdateSchema = positionCreateSchema.extend({ id: requiredId });
 
 export const locationCreateSchema = z.object({
-  brandId: optionalId,
+  brandId: requiredId,
+  companyId: requiredId,
   name: z.string().trim().min(2, "Nama lokasi minimal 2 karakter").max(150),
   city: optionalText(100),
   address: optionalText(1000),

@@ -24,7 +24,7 @@ async function main() {
     );
     if (Number(locks[0]?.acquired) !== 1)
       throw new Error("Schema migration lock unavailable");
-    for (const version of ["0018_finance_foundation.sql", "0019_outlet_companies.sql"]) {
+    for (const version of ["0018_finance_foundation.sql", "0019_outlet_companies.sql", "0020_complete_outlet_catalog.sql"]) {
     const [rows] = await conn.execute<RowDataPacket[]>(
       "SELECT checksum FROM schema_migrations WHERE version=?",
       [version],

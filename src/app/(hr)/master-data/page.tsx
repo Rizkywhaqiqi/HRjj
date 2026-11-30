@@ -1,4 +1,4 @@
-import { assignOutletCompanyAction } from "@/modules/master-data/actions";
+import OutletForm from "./outlet-form";
 import { SubmitButton } from "@/components/ui/form";
 import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
@@ -217,7 +217,7 @@ export default async function MasterDataPage({
     locations: "Outlet",
     references: "Kontrak & Alasan Keluar",
   };
-  const canManage = hasPermission(actor, PERMISSIONS.masterDataManage);
+  const canManage = actor.scopeAll && hasPermission(actor, PERMISSIONS.masterDataManage);
 
   return (
     <div>
@@ -552,33 +552,10 @@ export default async function MasterDataPage({
         <MasterDataSection
           hidden={section !== "all" && section !== "locations"}
           open={section === "locations"}
-          title="Lokasi"
-          description={`${locations.length} lokasi terdaftar`}
+          title="Outlet & CV"
+          description={`${locations.length} outlet terdaftar. Atur CV sekali untuk setiap tempat kerja.`}
         >
-          {canManage ? (
-            <form
-              action={createLocationAction}
-              className="mb-5 grid gap-2 sm:grid-cols-2"
-            >
-              <select name="brandId" className={inputClass}>
-                <option value="">Semua brand</option>
-                {brandOptions.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-              <TextInput name="name" placeholder="Nama lokasi" required />
-              <TextInput name="city" placeholder="Kota" />
-              <TextInput name="address" placeholder="Alamat" />
-              <SubmitButton
-                unstyled
-                className={`${buttonPrimary} sm:col-span-2`}
-              >
-                Tambah lokasi
-              </SubmitButton>
-            </form>
-          ) : null}
+          {canManage ? <div className="mb-5"><OutletForm action={createLocationAction} brands={brandOptions} companies={companies} /></div> : null}
           <ul className="space-y-2">
             {locations.map((item) => (
               <li
@@ -598,59 +575,14 @@ export default async function MasterDataPage({
                     <ActiveBadge isActive={item.is_active} />
                   </div>
                   {canManage ? (
-                    <div className="grid gap-2">
-                    <form action={assignOutletCompanyAction} className="flex flex-wrap gap-2">
-                      <input type="hidden" name="locationId" value={item.id} />
-                      <select required aria-label={`CV untuk ${item.name}`} name="companyId" defaultValue={item.company_id ?? ""} className={inputClass}>
-                        <option value="">Pilih CV outlet</option>
-                        {companies.filter(c => c.is_active && c.brand_id === item.brand_id).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                      </select>
-                      <SubmitButton pendingLabel="Menyimpan...">Simpan CV outlet</SubmitButton>
-                    </form>
-                    <p className="max-w-sm text-xs text-slate-500">Berlaku untuk penempatan baru. Karyawan lama diperbaiki melalui mutasi.</p>
                     <RecordActions
                       entity="location"
                       id={item.id}
                       isActive={item.is_active}
                       editForm={
-                        <form
-                          action={updateLocationAction}
-                          className="grid gap-2"
-                        >
-                          <input type="hidden" name="id" value={item.id} />
-                          <select
-                            name="brandId"
-                            defaultValue={item.brand_id ?? ""}
-                            className={inputClass}
-                          >
-                            <option value="">Semua brand</option>
-                            {brands.map((brand) => (
-                              <option key={brand.id} value={brand.id}>
-                                {brand.name}
-                              </option>
-                            ))}
-                          </select>
-                          <TextInput
-                            name="name"
-                            placeholder="Nama lokasi"
-                            defaultValue={item.name}
-                            required
-                          />
-                          <TextInput
-                            name="city"
-                            placeholder="Kota"
-                            defaultValue={item.city ?? ""}
-                          />
-                          <TextInput
-                            name="address"
-                            placeholder="Alamat"
-                            defaultValue={item.address ?? ""}
-                          />
-                          <Submit>Simpan perubahan</Submit>
-                        </form>
+                        <OutletForm action={updateLocationAction} brands={brands} companies={companies} outlet={item} />
                       }
                     />
-                    </div>
                   ) : null}
                 </div>
               </li>

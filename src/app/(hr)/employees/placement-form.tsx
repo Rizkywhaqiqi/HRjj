@@ -20,7 +20,6 @@ export default function PlacementForm({
   locations: { id: number; name: string; brand_id: number | null; company_id?: number | null }[];
 }) {
   const [brand, setBrand] = useState("");
-  const [company, setCompany] = useState("");
   const [location, setLocation] = useState("");
   const mappedCompany = locations.find(l => String(l.id) === location)?.company_id;
   return (
@@ -34,7 +33,6 @@ export default function PlacementForm({
           value={brand}
           onChange={(e) => {
             setBrand(e.target.value);
-            setCompany("");
             setLocation("");
           }}
         >
@@ -53,7 +51,7 @@ export default function PlacementForm({
           name="locationId"
           className={inputClass}
           value={location}
-          onChange={(e) => { setLocation(e.target.value); setCompany(""); }}
+          onChange={(e) => { setLocation(e.target.value); }}
           disabled={!brand}
         >
           <option value="">Pilih outlet</option>
@@ -68,14 +66,9 @@ export default function PlacementForm({
       </label>
       <label className="grid gap-1 text-sm">
         CV tujuan
-        {mappedCompany ? <>
-          <input type="hidden" name="companyId" value={mappedCompany} />
-          <input readOnly className={inputClass} value={companies.find(c=>c.id===mappedCompany)?.name ?? "CV tidak tersedia"} />
-          <span className="text-xs text-slate-500">Terisi otomatis dari outlet.</span>
-        </> : <select required name="companyId" className={inputClass} value={company} onChange={e=>setCompany(e.target.value)} disabled={!location}>
-          <option value="">Pilih CV (outlet belum dipetakan)</option>
-          {companies.filter(c=>String(c.parentId)===brand).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>}
+        <input type="hidden" name="companyId" value={mappedCompany ?? ""} />
+        <input readOnly aria-label="CV tujuan otomatis" className={inputClass} value={companies.find(c=>c.id===mappedCompany)?.name ?? ""} placeholder="Terisi setelah memilih outlet" />
+        {location && !mappedCompany ? <span role="alert" className="text-xs text-amber-700">CV outlet belum diatur. Lengkapi Master Data → Outlet & CV terlebih dahulu.</span> : <span className="text-xs text-slate-500">Terisi otomatis dari outlet.</span>}
 
       </label>
       <label className="grid gap-1 text-sm">
@@ -115,7 +108,7 @@ export default function PlacementForm({
         snapshot surat lama atau nominal gaji.
       </p>
       <div>
-        <SubmitButton pendingLabel="Mencatat mutasi...">
+        <SubmitButton disabled={!mappedCompany} pendingLabel="Mencatat mutasi...">
           Simpan mutasi
         </SubmitButton>
       </div>

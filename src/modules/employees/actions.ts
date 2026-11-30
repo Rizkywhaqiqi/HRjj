@@ -198,39 +198,9 @@ export async function updateEmployeeAction(formData: FormData): Promise<void> {
   )[0];
   if (!currentEmployee)
     fail("Karyawan tidak ditemukan atau di luar scope Anda.");
-  let brandId = currentEmployee.brand_id;
-  if (data.companyId !== null) {
-    const orgRows = await queryRows<OrgRow>(
-      `SELECT c.brand_id, l.brand_id AS location_brand_id, p.id AS position_id
-       FROM companies c CROSS JOIN positions p INNER JOIN locations l ON l.id=?
-       WHERE c.id=? AND p.id=? LIMIT 1`,
-      [data.locationId, data.companyId, data.positionId],
-    );
-    const org = orgRows[0];
-    if (
-      !org ||
-      (org.location_brand_id !== null && org.location_brand_id !== org.brand_id)
-    )
-      fail("Kombinasi CV, jabatan, dan lokasi tidak valid.");
-    brandId = org.brand_id;
-  } else {
-    const orgRows = await queryRows<RowDataPacket>(
-      "SELECT p.id AS position_id, l.brand_id AS location_brand_id FROM positions p CROSS JOIN locations l WHERE p.id=? AND l.id=? LIMIT 1",
-      [data.positionId, data.locationId],
-    );
-    const org = orgRows[0] as
-      | (RowDataPacket & {
-          position_id: number;
-          location_brand_id: number | null;
-        })
-      | undefined;
-    if (
-      !org ||
-      (org.location_brand_id !== null && org.location_brand_id !== brandId)
-    )
-      fail("Kombinasi jabatan dan lokasi tidak valid untuk brand karyawan.");
-  }
-  assertBrandAccess(actor, brandId);
+  // Organization is immutable in this personal-data form and checked under lock below.
+  // Preserve historical placement even when an outlet's master ownership is corrected.
+  assertBrandAccess(actor, currentEmployee.brand_id);
   const financialFieldsProvided =
     formData.has("npwp") ||
     formData.has("bankName") ||
@@ -279,7 +249,7 @@ export async function updateEmployeeAction(formData: FormData): Promise<void> {
       if (current[0].company_id !== data.companyId || current[0].position_id !== data.positionId || current[0].location_id !== data.locationId) throw new Error("USE_PLACEMENT_FLOW");
       previousKtpPath = current[0].ktp_photo_path ?? null;
       const [updated] = await connection.execute<ResultSetHeader>(
-        `UPDATE employees e SET e.employee_code=?, e.full_name=?, e.birth_place=?, e.birth_date=?, e.address_current=?, e.address_ktp=?, e.email=?, e.phone=?${sensitiveSet}, e.marital_status=?, e.children_count=?, e.company_id=?, e.brand_id=?, e.position_id=?, e.location_id=?, e.join_date=?${ktpPhotoPath ? ", e.ktp_photo_path=?" : ""}${data.nik ? ", e.nik_encrypted=?, e.nik_hash=?" : ""} WHERE e.id=? AND (? OR e.brand_id IN (SELECT brand_id FROM user_brand_access WHERE user_id=?))`,
+        `UPDATE employees e SET e.employee_code=?, e.full_name=?, e.birth_place=?, e.birth_date=?, e.address_current=?, e.address_ktp=?, e.email=?, e.phone=?${sensitiveSet}, e.marital_status=?, e.children_count=?, e.join_date=?${ktpPhotoPath ? ", e.ktp_photo_path=?" : ""}${data.nik ? ", e.nik_encrypted=?, e.nik_hash=?" : ""} WHERE e.id=? AND (? OR e.brand_id IN (SELECT brand_id FROM user_brand_access WHERE user_id=?))`,
         [
           data.employeeCode,
           data.fullName,
@@ -292,10 +262,6 @@ export async function updateEmployeeAction(formData: FormData): Promise<void> {
           ...sensitiveValues,
           data.maritalStatus,
           data.childrenCount,
-          data.companyId,
-          brandId,
-          data.positionId,
-          data.locationId,
           data.joinDate,
           ...(ktpPhotoPath ? [ktpPhotoPath] : []),
           ...(data.nik

@@ -1,5 +1,5 @@
 "use server";
-import type { RowDataPacket } from "mysql2/promise";
+import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
 import { updateTag } from "next/cache";
 import { executeSql, withTransaction } from "@/core/db";
@@ -445,109 +445,57 @@ export async function updatePositionAction(formData: FormData): Promise<void> {
   done(BASE, "Jabatan berhasil diperbarui.");
 }
 
-/* -------------------------------- Location -------------------------------- */
+/* -------------------------------- Outlet -------------------------------- */
 
-export async function createLocationAction(formData: FormData): Promise<void> {
+async function saveOutlet(formData: FormData, updating: boolean): Promise<void> {
   const user = await requirePermission(PERMISSIONS.masterDataManage);
-  if (!user.scopeAll)
-    fail(
-      BASE,
-      "Data master bersama hanya dapat dikelola dengan akses semua brand.",
-    );
-  const parsed = locationCreateSchema.safeParse({
-    brandId: formData.get("brandId"),
-    name: formData.get("name"),
-    city: formData.get("city"),
-    address: formData.get("address"),
-  });
-
-  if (!parsed.success) {
-    fail(BASE, firstIssueMessage(parsed.error));
-  }
-
-  if (
-    parsed.data.brandId !== null &&
-    !(await brandExists(parsed.data.brandId))
-  ) {
-    fail(BASE, "Brand yang dipilih tidak ditemukan.");
-  }
-
-  try {
-    const result = await executeSql(
-      "INSERT INTO locations (brand_id, name, city, address) VALUES (?, ?, ?, ?)",
-      [
-        parsed.data.brandId,
-        parsed.data.name,
-        parsed.data.city,
-        parsed.data.address,
-      ],
-    );
-
-    await logAudit({
-      userId: user.id,
-      action: AUDIT_ACTIONS.masterDataCreate,
-      entityType: "location",
-      entityId: result.insertId,
-      details: { name: parsed.data.name, brandId: parsed.data.brandId },
-    });
-  } catch (error) {
-    fail(BASE, duplicateMessage(error, "Nama lokasi sudah digunakan."));
-  }
-
-  done(BASE, "Lokasi berhasil ditambahkan.");
-}
-
-export async function updateLocationAction(formData: FormData): Promise<void> {
-  const user = await requirePermission(PERMISSIONS.masterDataManage);
-  if (!user.scopeAll)
-    fail(
-      BASE,
-      "Data master bersama hanya dapat dikelola dengan akses semua brand.",
-    );
-  const parsed = locationUpdateSchema.safeParse({
-    id: formData.get("id"),
-    brandId: formData.get("brandId"),
-    name: formData.get("name"),
-    city: formData.get("city"),
-    address: formData.get("address"),
-  });
-
-  if (!parsed.success) {
-    fail(BASE, firstIssueMessage(parsed.error));
-  }
-
-  if (
-    parsed.data.brandId !== null &&
-    !(await brandExists(parsed.data.brandId))
-  ) {
-    fail(BASE, "Brand yang dipilih tidak ditemukan.");
-  }
-
+  if (!user.scopeAll) fail("/master-data?section=locations", "Master outlet hanya dapat dikelola dengan akses semua brand.");
+  const raw = Object.fromEntries(formData);
+  const parsed = updating ? locationUpdateSchema.safeParse(raw) : locationCreateSchema.safeParse(raw);
+  if (!parsed.success) fail("/master-data?section=locations", firstIssueMessage(parsed.error));
+  const d = parsed.data;
+  const id = updating ? Number(raw.id) : null;
+  let savedId = id;
   try {
     await withTransaction(async conn => {
-      const [mappings] = await conn.execute<RowDataPacket[]>(
-        `SELECT l.id, c.brand_id FROM locations l
-         LEFT JOIN outlet_companies oc ON oc.location_id=l.id
-         LEFT JOIN companies c ON c.id=oc.company_id WHERE l.id=? FOR UPDATE`, [parsed.data.id]);
-      if (!mappings.length || (mappings[0].brand_id != null && mappings[0].brand_id !== parsed.data.brandId))
-        throw new Error("Brand outlet harus sesuai CV yang dipetakan.");
-      await conn.execute(
-        "UPDATE locations SET brand_id=?, name=?, city=?, address=? WHERE id=?",
-        [parsed.data.brandId,parsed.data.name,parsed.data.city,parsed.data.address,parsed.data.id]);
-    });
-
-    await logAudit({
-      userId: user.id,
-      action: AUDIT_ACTIONS.masterDataUpdate,
-      entityType: "location",
-      entityId: parsed.data.id,
-      details: { name: parsed.data.name, brandId: parsed.data.brandId },
+      if (id) {
+        const [old] = await conn.execute<RowDataPacket[]>("SELECT id,brand_id FROM locations WHERE id=? FOR UPDATE", [id]);
+        if (!old.length) throw new Error("OUTLET_NOT_FOUND");
+        if (old[0].brand_id !== d.brandId) {
+          const [used] = await conn.execute<RowDataPacket[]>("SELECT id FROM employees WHERE location_id=? LIMIT 1 FOR SHARE", [id]);
+          if (used.length) throw new Error("OUTLET_BRAND_IN_USE");
+        }
+      }
+      const [owners] = await conn.execute<RowDataPacket[]>(
+        `SELECT c.id FROM companies c JOIN brands b ON b.id=c.brand_id
+         WHERE c.id=? AND c.brand_id=? AND c.is_active=1 AND b.is_active=1 FOR SHARE`, [d.companyId,d.brandId]);
+      if (!owners.length) throw new Error("OUTLET_COMPANY_MISMATCH");
+      if (id) {
+        await conn.execute("UPDATE locations SET brand_id=?,name=?,city=?,address=? WHERE id=?", [d.brandId,d.name,d.city,d.address,id]);
+      } else {
+        const [created] = await conn.execute<ResultSetHeader>("INSERT INTO locations(brand_id,name,city,address) VALUES (?,?,?,?)", [d.brandId,d.name,d.city,d.address]);
+        savedId = created.insertId;
+      }
+      await conn.execute(`INSERT INTO outlet_companies(location_id,company_id) VALUES (?,?)
+        ON DUPLICATE KEY UPDATE company_id=VALUES(company_id)`, [savedId,d.companyId]);
     });
   } catch (error) {
-    fail(BASE, duplicateMessage(error, "Nama lokasi sudah digunakan."));
+    const message = error instanceof Error ? error.message : "";
+    fail("/master-data?section=locations", message === "OUTLET_COMPANY_MISMATCH" ? "CV harus aktif dan sesuai brand outlet."
+      : message === "OUTLET_BRAND_IN_USE" ? "Brand outlet yang sudah dipakai karyawan tidak dapat diganti. Gunakan alur mutasi penempatan."
+      : message === "OUTLET_NOT_FOUND" ? "Outlet tidak ditemukan."
+      : duplicateMessage(error, "Nama outlet sudah digunakan."));
   }
+  await logAudit({ userId:user.id, action:updating ? AUDIT_ACTIONS.masterDataUpdate : AUDIT_ACTIONS.masterDataCreate,
+    entityType:"location", entityId:savedId!, details:{name:d.name,brandId:d.brandId,companyId:d.companyId,employeeHistoryUnchanged:true} });
+  done("/master-data?section=locations", updating ? "Outlet dan CV berhasil diperbarui dalam satu penyimpanan." : "Outlet dan CV berhasil ditambahkan.");
+}
 
-  done(BASE, "Lokasi berhasil diperbarui.");
+export async function createLocationAction(formData: FormData): Promise<void> {
+  return saveOutlet(formData, false);
+}
+export async function updateLocationAction(formData: FormData): Promise<void> {
+  return saveOutlet(formData, true);
 }
 
 /* ------------------------------- Exit reason ------------------------------- */
@@ -758,7 +706,7 @@ const ACTIVE_ENTITIES: Record<string, ActiveEntityConfig> = {
   company: { table: "companies", path: BASE, label: "CV" },
   division: { table: "divisions", path: BASE, label: "Divisi" },
   position: { table: "positions", path: BASE, label: "Jabatan" },
-  location: { table: "locations", path: BASE, label: "Lokasi" },
+  location: { table: "locations", path: BASE, label: "Outlet" },
   exit_reason: {
     table: "exit_reasons",
     path: BASE,
@@ -884,25 +832,4 @@ export async function deleteMasterDataAction(
   });
 
   done(config.path, `${config.label} berhasil dihapus.`);
-}
-
-export async function assignOutletCompanyAction(form: FormData): Promise<void> {
-  const actor = await requirePermission(PERMISSIONS.masterDataManage);
-  if (!actor.scopeAll) fail(BASE, "Pemetaan outlet memerlukan akses semua brand.");
-  const location = entityIdSchema.safeParse({id: form.get("locationId")});
-  const company = entityIdSchema.safeParse({id: form.get("companyId")});
-  if (!location.success || !company.success) fail(BASE, "Pilih outlet dan CV yang valid.");
-  try {
-    await withTransaction(async conn => {
-      const [rows] = await conn.execute<RowDataPacket[]>(
-        `SELECT l.id FROM locations l JOIN companies c ON c.id=? AND c.is_active=1
-         WHERE l.id=? AND l.brand_id=c.brand_id FOR UPDATE`, [company.data.id, location.data.id]);
-      if (!rows.length) throw new Error("Brand outlet dan CV harus sama.");
-      await conn.execute(`INSERT INTO outlet_companies(location_id,company_id) VALUES (?,?)
-        ON DUPLICATE KEY UPDATE company_id=VALUES(company_id)`, [location.data.id,company.data.id]);
-    });
-  } catch { fail(BASE,"Pemetaan gagal. Pastikan CV aktif dan brand outlet sesuai."); }
-  await logAudit({userId:actor.id,action:AUDIT_ACTIONS.masterDataUpdate,entityType:"location",entityId:location.data.id,
-    details:{companyId:company.data.id, change:"outlet_company_mapping", employeeHistoryUnchanged:true}});
-  done(BASE,"CV outlet disimpan untuk penempatan berikutnya. Data karyawan lama tidak diubah.");
 }
