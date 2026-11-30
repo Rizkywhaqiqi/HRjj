@@ -11,3 +11,5 @@ Setiap karyawan yang berubah mendapat tepat satu catatan penempatan baru beralas
 Pemeriksaan setelah koreksi memastikan jumlah karyawan, status aktif dan jabatan tetap, serta CV/brand/outlet sesuai target. Nama+tanggal lahir yang sama ditandai sebagai kemungkinan duplikat, tanpa menggabungkan orang secara otomatis. Catatan penempatan yang identik dihitung untuk pemeriksaan. Pengulangan batch tidak menambah riwayat baru. Log production hanya berisi angka agregat dan nama lokasi yang belum terpetakan, tanpa nama/NIK karyawan.
 
 Master Outlet menandai alias sebagai referensi riwayat, mencegah aktivasi ulang melalui aplikasi, dan menolak pembuatan outlet lain dengan kunci nama yang sama. Pilihan outlet pada form hanya menampilkan record utama yang aktif.
+
+Koreksi karyawan memakai operasi set-based dalam kelompok maksimal 200 karyawan untuk membatasi query jarak jauh. Snapshot baru diverifikasi satu per karyawan dan dihubungkan ke audit dalam transaksi yang sama.

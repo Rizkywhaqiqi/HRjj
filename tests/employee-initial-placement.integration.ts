@@ -21,13 +21,14 @@ test("initial correction fills employee CV, consolidates outlet aliases and reco
   const closed=locs.find(l=>l.name==='JLY MEGA MALL')!;
   const [positions]=await conn.query<RowDataPacket[]>("SELECT id FROM positions LIMIT 1");const position=positions[0].id;
   const [users]=await conn.query<RowDataPacket[]>("SELECT id FROM users LIMIT 1");const user=users[0].id;
+  const [exitReasons]=await conn.query<RowDataPacket[]>("SELECT id FROM exit_reasons LIMIT 1");const exitReason=exitReasons[0].id;
   async function location(name:string,brand:number){const [r]=await conn.execute<ResultSetHeader>("INSERT INTO locations(name,brand_id) VALUES (?,?)",[name,brand]);return r.insertId;}
   const alias=await location('JOJO--AYANI',multi.brand_id);
   await conn.execute("INSERT INTO outlet_companies(location_id,company_id) VALUES (?,?)",[alias,multi.id]);
   const office=await location('Office',jly.brand_id);
   const unknown=await location('Unknown initial repair '+code,jly.brand_id);
   const ids:number[]=[];
-  async function employee(loc:number,company:number|null,brand:number,active:number){const [r]=await conn.execute<ResultSetHeader>("INSERT INTO employees(employee_code,full_name,birth_date,company_id,brand_id,position_id,location_id,is_active,join_date) VALUES (?,?,?,?,?,?,?,?,?)",['REPAIR-'+code+'-'+ids.length,'Initial correction fixture','1990-01-01',company,brand,position,loc,active,'2026-01-01']);ids.push(r.insertId);return r.insertId;}
+  async function employee(loc:number,company:number|null,brand:number,active:number){const [r]=await conn.execute<ResultSetHeader>("INSERT INTO employees(employee_code,full_name,birth_date,company_id,brand_id,position_id,location_id,is_active,join_date,exit_date,exit_reason_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)",['REPAIR-'+code+'-'+ids.length,'Initial correction fixture','1990-01-01',company,brand,position,loc,active,'2026-01-01',active?null:'2026-02-01',active?null:exitReason]);ids.push(r.insertId);return r.insertId;}
   const missing=await employee(alias,null,jly.brand_id,1);
   const wrong=await employee(canonical.id,jly.id,jly.brand_id,0);
   const already=await employee(canonical.id,multi.id,multi.brand_id,1);

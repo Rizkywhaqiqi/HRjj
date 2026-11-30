@@ -1,6 +1,5 @@
 import type { Connection, RowDataPacket, ResultSetHeader } from "mysql2/promise";
 import { getRecapLocations } from "./reconcile-outlet-cv";
-import { recordPlacement } from "../src/modules/finance/placement";
 
 export const INITIAL_PLACEMENT_REASON = "perbaikan data awal";
 const BATCH = "initial-cv-20261130";
@@ -67,25 +66,48 @@ export async function repairEmployeePlacement(conn: Connection) {
   }
   let changedEmployees=0,missingCvFilled=0,wrongCvCorrected=0,brandCorrected=0,locationConsolidated=0,verificationsReset=0;
   const unresolved=new Map<number,number>();
+  const plans: {id:number;target:Target}[]=[];
   for (const e of employees) {
     const target=targets.get(e.location_id);
     if (!target) {unresolved.set(e.location_id,(unresolved.get(e.location_id)??0)+1);continue;}
     if (e.company_id===target.companyId && e.brand_id===target.brandId && e.location_id===target.locationId) continue;
-    await conn.execute(
-      `INSERT INTO employee_initial_reconciliation(batch,employee_id,old_company_id,old_brand_id,old_location_id,new_company_id,new_brand_id,new_location_id,old_verification,reason)
-       SELECT ?,e.id,e.company_id,e.brand_id,e.location_id,?,?,?,
-        (SELECT JSON_OBJECT('verified_by',v.verified_by,'verified_at',DATE_FORMAT(v.verified_at,'%Y-%m-%d %H:%i:%s'),'note',v.note) FROM employee_verifications v WHERE v.employee_id=e.id),?
-       FROM employees e WHERE e.id=?`,[BATCH,target.companyId,target.brandId,target.locationId,INITIAL_PLACEMENT_REASON,e.id]);
-    await conn.execute("UPDATE employees SET company_id=?,brand_id=?,location_id=? WHERE id=?",[target.companyId,target.brandId,target.locationId,e.id]);
-    const placementId=await recordPlacement(conn,e.id,null,INITIAL_PLACEMENT_REASON);
-    if (!placementId) throw new Error("Initial placement snapshot was not created");
-    await conn.execute("UPDATE employee_initial_reconciliation SET placement_id=? WHERE batch=? AND employee_id=?",[placementId,BATCH,e.id]);
-    const [verification]=await conn.execute<ResultSetHeader>("DELETE FROM employee_verifications WHERE employee_id=?",[e.id]);
-    verificationsReset+=verification.affectedRows;
-    changedEmployees++;
+    plans.push({id:e.id,target});changedEmployees++;
     if (e.company_id===null || placeholderIds.has(e.company_id)) missingCvFilled++;else if(e.company_id!==target.companyId)wrongCvCorrected++;
     if (e.brand_id!==target.brandId)brandCorrected++;
     if (e.location_id!==target.locationId)locationConsolidated++;
+  }
+  // Keep network round trips bounded: one audit/update/snapshot set per 200 employees.
+  // Employee locks ensure no other placement can be recorded for this batch while IDs are linked.
+  for (let offset=0;offset<plans.length;offset+=200) {
+    const chunk=plans.slice(offset,offset+200);
+    const ids=chunk.map(p=>p.id), marks=ids.map(()=>"?").join(",");
+    const planSql=chunk.map(()=>"SELECT CAST(? AS UNSIGNED) employee_id,CAST(? AS UNSIGNED) company_id,CAST(? AS UNSIGNED) brand_id,CAST(? AS UNSIGNED) location_id").join(" UNION ALL ");
+    const planValues=chunk.flatMap(p=>[p.id,p.target.companyId,p.target.brandId,p.target.locationId]);
+    await conn.execute(
+      `INSERT INTO employee_initial_reconciliation(batch,employee_id,old_company_id,old_brand_id,old_location_id,new_company_id,new_brand_id,new_location_id,old_verification,reason)
+       SELECT ?,e.id,e.company_id,e.brand_id,e.location_id,p.company_id,p.brand_id,p.location_id,
+        (SELECT JSON_OBJECT('verified_by',v.verified_by,'verified_at',DATE_FORMAT(v.verified_at,'%Y-%m-%d %H:%i:%s'),'note',v.note) FROM employee_verifications v WHERE v.employee_id=e.id),?
+       FROM employees e JOIN (${planSql}) p ON p.employee_id=e.id`,[BATCH,INITIAL_PLACEMENT_REASON,...planValues]);
+    await conn.execute(
+      `UPDATE employees e JOIN employee_initial_reconciliation a ON a.employee_id=e.id
+       SET e.company_id=a.new_company_id,e.brand_id=a.new_brand_id,e.location_id=a.new_location_id
+       WHERE a.batch=? AND e.id IN (${marks})`,[BATCH,...ids]);
+    const [boundary]=await conn.query<RowDataPacket[]>("SELECT COALESCE(MAX(id),0) last_id FROM employee_placements");
+    const lastId=Number(boundary[0].last_id);
+    await conn.execute(
+      `INSERT INTO employee_placements(employee_id,effective_date,company_id,brand_id,position_id,location_id,company_name,brand_name,position_name,location_name,reason,created_by)
+       SELECT e.id,DATE(CONVERT_TZ(UTC_TIMESTAMP(),'+00:00','+07:00')),e.company_id,e.brand_id,e.position_id,e.location_id,c.name,b.name,p.name,l.name,?,NULL
+       FROM employees e JOIN companies c ON c.id=e.company_id JOIN brands b ON b.id=e.brand_id
+       JOIN positions p ON p.id=e.position_id JOIN locations l ON l.id=e.location_id WHERE e.id IN (${marks})`,[INITIAL_PLACEMENT_REASON,...ids]);
+    const [snapshots]=await conn.execute<RowDataPacket[]>(`SELECT employee_id,id FROM employee_placements WHERE id>? AND employee_id IN (${marks})`,[lastId,...ids]);
+    if (snapshots.length!==chunk.length || new Set(snapshots.map(h=>h.employee_id)).size!==chunk.length)
+      throw new Error("Initial placement snapshots are missing or duplicated");
+    await conn.execute(
+      `UPDATE employee_initial_reconciliation a JOIN employee_placements h ON h.employee_id=a.employee_id AND h.id>?
+       SET a.placement_id=h.id WHERE a.batch=? AND a.employee_id IN (${marks})`,[lastId,BATCH,...ids]);
+    const [verification]=await conn.execute<ResultSetHeader>(
+      `DELETE FROM employee_verifications WHERE employee_id IN (${marks})`,ids);
+    verificationsReset+=verification.affectedRows;
   }
   const [after]=await conn.query<RowDataPacket[]>("SELECT id,company_id,brand_id,location_id,position_id,is_active FROM employees ORDER BY id");
   if (after.length!==employees.length) throw new Error("Employee count changed during initial correction");
