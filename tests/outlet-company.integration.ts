@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createConnection, type RowDataPacket } from "mysql2/promise";
+import { OUTLET_CATALOG } from "../src/modules/master-data/outlet-catalog";
 import { insertEmployeeRecord } from "../src/modules/employees/insert-employee";
 
 test("mapped outlet derives CV and rejects forged CV or brand without rewriting history", {skip:process.env.HR_RUN_DB_INTEGRATION !== "1"}, async()=>{
@@ -14,6 +15,13 @@ test("mapped outlet derives CV and rejects forged CV or brand without rewriting 
     assert.equal(rows.length,1);
     const [counts]=await conn.query<RowDataPacket[]>("SELECT COUNT(*) total FROM outlet_companies");
     assert.equal(Number(counts[0].total),35);
+    const [catalogRows] = await conn.query<RowDataPacket[]>("SELECT l.name outlet_name,c.name company_name,b.code FROM locations l JOIN outlet_companies oc ON oc.location_id=l.id JOIN companies c ON c.id=oc.company_id JOIN brands b ON b.id=c.brand_id");
+    for (const expected of OUTLET_CATALOG) {
+      const actual = catalogRows.find(row=>row.outlet_name.toUpperCase()===expected.name);
+      assert.ok(actual,expected.name);
+      assert.equal(actual.company_name.toLowerCase(),expected.companyName.toLowerCase());
+      assert.equal(actual.code,expected.brandCode);
+    }
     const [shared] = await conn.query<RowDataPacket[]>("SELECT b.code,c.name FROM locations l JOIN brands b ON b.id=l.brand_id JOIN outlet_companies oc ON oc.location_id=l.id JOIN companies c ON c.id=oc.company_id WHERE l.name='JOJO X JLY SUWIGNYO'");
     assert.equal(shared[0].code,"JLY");
     assert.equal(shared[0].name,"CV Rasa Manis Nusantara");

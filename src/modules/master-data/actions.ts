@@ -1,8 +1,9 @@
 "use server";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
+import { findOutletOwnership } from "./outlet-catalog";
 import { updateTag } from "next/cache";
-import { executeSql, withTransaction } from "@/core/db";
+import { executeSql, withTransaction, queryRows } from "@/core/db";
 import { AUDIT_ACTIONS, logAudit } from "@/core/audit/log";
 import { firstIssueMessage, redirectWithMessage } from "@/core/http/navigation";
 import { PERMISSIONS } from "@/core/rbac/permissions";
@@ -451,6 +452,15 @@ async function saveOutlet(formData: FormData, updating: boolean): Promise<void> 
   const user = await requirePermission(PERMISSIONS.masterDataManage);
   if (!user.scopeAll) fail("/master-data?section=locations", "Master outlet hanya dapat dikelola dengan akses semua brand.");
   const raw = Object.fromEntries(formData);
+  const ownership = findOutletOwnership(raw.name);
+  if (ownership) {
+    const [owner] = await queryRows<RowDataPacket>(
+      `SELECT c.id,c.brand_id FROM companies c JOIN brands b ON b.id=c.brand_id
+       WHERE c.name=? AND b.code=? AND c.is_active=1 AND b.is_active=1 LIMIT 1`, [ownership.companyName,ownership.brandCode]);
+    if (!owner) fail("/master-data?section=locations", "CV rekap belum tersedia atau nonaktif. Lengkapi master Brand & CV.");
+    raw.companyId = String(owner.id);
+    raw.brandId = String(owner.brand_id);
+  }
   const parsed = updating ? locationUpdateSchema.safeParse(raw) : locationCreateSchema.safeParse(raw);
   if (!parsed.success) fail("/master-data?section=locations", firstIssueMessage(parsed.error));
   const d = parsed.data;
@@ -468,7 +478,9 @@ async function saveOutlet(formData: FormData, updating: boolean): Promise<void> 
       }
       const [owners] = await conn.execute<RowDataPacket[]>(
         `SELECT c.id FROM companies c JOIN brands b ON b.id=c.brand_id
-         WHERE c.id=? AND c.brand_id=? AND c.is_active=1 AND b.is_active=1 FOR SHARE`, [d.companyId,d.brandId]);
+         WHERE c.id=? AND c.brand_id=? AND c.is_active=1 AND b.is_active=1
+         ${ownership ? "AND c.name=? AND b.code=?" : ""} FOR SHARE`,
+        [d.companyId,d.brandId,...(ownership ? [ownership.companyName,ownership.brandCode] : [])]);
       if (!owners.length) throw new Error("OUTLET_COMPANY_MISMATCH");
       if (id) {
         await conn.execute("UPDATE locations SET brand_id=?,name=?,city=?,address=? WHERE id=?", [d.brandId,d.name,d.city,d.address,id]);

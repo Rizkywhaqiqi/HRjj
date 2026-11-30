@@ -367,3 +367,21 @@ test("unmapped outlet never asks employee operator to choose CV manually", async
   await expect(page.locator('select[name="companyId"]')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Simpan & aktifkan'})).toBeDisabled();
 });
+
+
+test("Master Outlet derives brand and CV automatically from complete outlet name", async({page})=>{
+  await page.setViewportSize({width:360,height:800});
+  await page.goto('/responsive-check/master-outlet');
+  const name=page.getByLabel('Nama outlet',{exact:true});
+  await name.fill('JOJO AYANI');
+  await expect(page.getByLabel('CV pemilik outlet otomatis',{exact:true})).toHaveValue('CV Multi Rasa Sentosa');
+  await expect(page.locator('main input[name="companyId"]')).toHaveValue('2');
+  await expect(page.locator('main select[name="companyId"]')).toHaveCount(0);
+  await name.fill('JOJO MERDEKA');
+  await expect(page.getByLabel('CV pemilik outlet otomatis',{exact:true})).toHaveValue('CV Jojo Natura Sentosa');
+  await name.fill('JOJO X JLY SUWIGNYO');
+  await expect(page.getByLabel('Brand outlet otomatis',{exact:true})).toHaveValue('JLY');
+  await expect(page.locator('main input[name="companyId"]')).toHaveValue('3');
+  await expect(page.getByRole('button',{name:'Tambah outlet',exact:true})).toBeEnabled();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
+});

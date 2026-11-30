@@ -17,3 +17,5 @@ Rekap yang diunggah ulang 30 November 2026 sudah diperiksa; pembagian 35 entri /
 0020 juga mengisi pemetaan nama yang hanya berbeda spasi/tanda baca atau penulisan Saltbread dalam brand yang sama, hanya bila CV sumber tunggal dan belum ada pemetaan admin. Koreksi pribadi karyawan mempertahankan penempatan tersimpan dan tidak menulis ulang kolom organisasi.
 
 0020 menonaktifkan master JLY Mega Mall sesuai catatan tutup 30 September 2026, tanpa menonaktifkan karyawan atau menghapus riwayat.
+
+Master Outlet sekarang memakai katalog 35 outlet di src/modules/master-data/outlet-catalog.ts untuk menentukan brand dan CV dari nama lengkap. Nama dalam rekap menampilkan brand/CV baca-saja, dengan saran nama melalui datalist. Server mengabaikan ID brand/CV kiriman browser untuk outlet dalam katalog dan mencari pemilik aktif menurut kode brand + nama CV. Outlet baru di luar rekap tetap memerlukan pemetaan admin sekali agar tidak menebak badan usaha. Perubahan ini tidak mengisi ulang CV karyawan lama.
