@@ -21,7 +21,7 @@ HRjojo saat ini adalah HRIS administrasi karyawan dengan pencatatan kontrak, sur
 ## Status yang harus dibedakan
 
 - Aktif/nonaktif adalah status bekerja, bukan bukti sudah dibayar.
-- Tetap/tidak tetap adalah klasifikasi karyawan; periode dan jenis kontrak adalah catatan perjanjian. Jangan mengganti klasifikasi tanpa keputusan yang sesuai.
+- Pada daftar keuangan, tetap/tidak tetap diturunkan dari jenis kontrak yang mencakup periode terpilih. Tidak ada isian klasifikasi kedua yang perlu disinkronkan. Tanpa kontrak untuk periode tersebut, klasifikasi belum ditentukan.
 - Nominal dalam kontrak adalah isi perjanjian. Gaji efektif untuk keuangan berasal dari alur pengajuan gaji, bukan otomatis ditimpa saat surat dibuat.
 - Status `RUNNING` pada catatan kontrak ditampilkan sebagai “Tercatat”; pengingat tanggal menjelaskan jatuh tempo. Catatan ini bukan bukti bahwa dokumen telah ditandatangani.
 - Penyimpanan surat saat ini langsung mencatat surat dengan status internal `ISSUED`. Belum ada alur draf → persetujuan → tanda tangan elektronik. Jangan menganggap preview atau status ini sebagai bukti persetujuan pimpinan.
