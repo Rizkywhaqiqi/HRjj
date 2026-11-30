@@ -100,6 +100,7 @@ export default function PlacementForm({
           minLength={10}
           maxLength={500}
           name="reason"
+          defaultValue="perbaikan data awal"
           className={inputClass}
         />
       </label>

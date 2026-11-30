@@ -573,8 +573,9 @@ export default async function MasterDataPage({
                     <Badge tone="brand">{item.brand_name ?? "Global"}</Badge>
                     <Badge tone="brand">{item.company_name ?? "CV belum dipetakan"}</Badge>
                     <ActiveBadge isActive={item.is_active} />
+                    {item.canonical_location_id ? <span className="text-xs text-slate-500">Alias riwayat · gunakan {item.canonical_location_name}</span> : null}
                   </div>
-                  {canManage ? (
+                  {canManage && !item.canonical_location_id ? (
                     <RecordActions
                       entity="location"
                       id={item.id}
