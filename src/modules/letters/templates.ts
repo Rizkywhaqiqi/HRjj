@@ -1,14 +1,14 @@
 import { z } from "zod";
 export const LETTER_LABELS = {
   SP: "Surat peringatan",
-  SKK: "Surat keterangan kerja",
+  SKK: "Surat keterangan / pengalaman kerja",
   CONTRACT: "Kontrak kerja",
   NDA: "Perjanjian kerahasiaan (NDA)",
   STILL_WORKING: "Surat masih bekerja",
 } as const;
 export type LetterType = keyof typeof LETTER_LABELS;
 // Immutable rendering contract: add v2 instead of changing the layout of v1.
-export const snapshotSchema = z.object({
+export const snapshotV1Schema = z.object({
   version: z.literal(1),
   title: z.string(),
   employeeName: z.string(),
@@ -21,7 +21,74 @@ export const snapshotSchema = z.object({
   paragraphs: z.array(z.string()),
   template: z.enum(["SP", "SKK", "CONTRACT", "NDA", "STILL_WORKING"]),
 });
+export const snapshotV2Schema = snapshotV1Schema.extend({
+  version: z.literal(2),
+  template: z.literal("SKK"),
+  letterhead: z.enum(["ANA", "JOJO"]),
+  nikEncrypted: z.string().startsWith("enc:"),
+  signatoryPosition: z.string().min(1),
+  startDate: z.string().date(),
+  endDate: z.string().date(),
+  city: z.literal("Pontianak"),
+});
+export const snapshotSchema = z.discriminatedUnion("version", [
+  snapshotV1Schema,
+  snapshotV2Schema,
+]);
 export type LetterSnapshot = z.infer<typeof snapshotSchema>;
+export type WorkReferenceSnapshot = z.infer<typeof snapshotV2Schema>;
+export function referenceBrand(code: string): "ANA" | "JOJO" | null {
+  const normalized = code.trim().toUpperCase();
+  return normalized === "ANA" || normalized === "JOJO" ? normalized : null;
+}
+export function letterDate(value: string): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${value}T00:00:00Z`));
+}
+export function createWorkReference(d: {
+  fullName: string;
+  employeeCode: string;
+  company: string;
+  position: string;
+  location: string;
+  issuedDate: string;
+  startDate: string;
+  endDate: string;
+  signatory: string;
+  signatoryPosition: string;
+  letterhead: "ANA" | "JOJO";
+  nikEncrypted: string;
+}): WorkReferenceSnapshot {
+  return snapshotV2Schema.parse({
+    version: 2,
+    template: "SKK",
+    title:
+      d.letterhead === "JOJO"
+        ? "Surat Pengalaman Kerja"
+        : "Surat Keterangan Kerja",
+    employeeName: d.fullName,
+    employeeCode: d.employeeCode,
+    company: d.company,
+    position: d.position,
+    location: d.location,
+    date: d.issuedDate,
+    signatory: d.signatory,
+    letterhead: d.letterhead,
+    nikEncrypted: d.nikEncrypted,
+    signatoryPosition: d.signatoryPosition,
+    startDate: d.startDate,
+    endDate: d.endDate,
+    city: "Pontianak",
+    paragraphs: [
+      `Bahwa yang bersangkutan adalah benar telah bekerja di perusahaan kami terhitung sejak tanggal ${letterDate(d.startDate)} hingga ${letterDate(d.endDate)}. Selama bekerja yang bersangkutan menjalankan tugasnya dengan baik. Kami berterima kasih dan berharap semoga yang bersangkutan dapat terus berkembang di masa yang akan datang.`,
+      "Demikian surat ini kami sampaikan untuk digunakan sebagai referensi atau dapat digunakan sebagaimana mestinya.",
+    ],
+  });
+}
 export interface TemplateInput {
   type: LetterType;
   fullName: string;
@@ -53,12 +120,16 @@ export function createSnapshot(d: TemplateInput): LetterSnapshot {
     SKK: [
       `Dengan ini ${d.company} menerangkan bahwa ${identity}`,
       `Periode bekerja: ${d.startDate || d.joinDate} sampai ${d.endDate || "sekarang"}.`,
-      `Surat ini dibuat untuk keperluan ${d.purpose}.`,
+      d.purpose
+        ? `Surat ini dibuat untuk keperluan ${d.purpose}.`
+        : "Surat ini dibuat untuk digunakan sebagaimana mestinya.",
     ],
     STILL_WORKING: [
       `Dengan ini ${d.company} menerangkan bahwa ${identity}`,
       `Karyawan bergabung pada ${d.joinDate} dan masih berstatus aktif pada tanggal ${d.issuedDate}.`,
-      `Surat ini dibuat untuk keperluan ${d.purpose}.`,
+      d.purpose
+        ? `Surat ini dibuat untuk keperluan ${d.purpose}.`
+        : "Surat ini dibuat untuk digunakan sebagaimana mestinya.",
     ],
     CONTRACT: [
       `Perjanjian ini dibuat antara ${d.company} dan ${identity}`,
@@ -78,7 +149,7 @@ export function createSnapshot(d: TemplateInput): LetterSnapshot {
       "Tanda tangan karyawan: ____________________",
     ],
   };
-  return snapshotSchema.parse({
+  return snapshotV1Schema.parse({
     version: 1,
     title: LETTER_LABELS[d.type],
     employeeName: d.fullName,

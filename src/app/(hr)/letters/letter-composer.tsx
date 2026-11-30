@@ -175,6 +175,20 @@ export default function LetterComposer({
             className={inputClass}
           />,
         )}
+        {kind === "SKK"
+          ? label(
+              "signatoryPosition",
+              "Jabatan penandatangan",
+              <input
+                id="signatoryPosition"
+                name="signatoryPosition"
+                defaultValue="HRD"
+                required
+                maxLength={150}
+                className={inputClass}
+              />,
+            )
+          : null}
         {kind !== "STILL_WORKING" ? (
           <>
             {label(
@@ -260,11 +274,13 @@ export default function LetterComposer({
         {kind === "SKK" || kind === "STILL_WORKING"
           ? label(
               "purpose",
-              "Keperluan surat",
+              kind === "SKK"
+                ? "Keperluan (opsional untuk template ANA/JOJO)"
+                : "Keperluan surat",
               <input
                 id="purpose"
                 name="purpose"
-                required
+                required={kind === "STILL_WORKING"}
                 maxLength={500}
                 placeholder="Contoh: pengajuan administrasi bank"
                 className={inputClass}
@@ -301,6 +317,16 @@ export default function LetterComposer({
           tanggal akhir. Gaji dalam surat adalah isi kontrak; perubahan gaji
           untuk keuangan tetap melalui pengajuan dan persetujuan di menu
           Keuangan.
+        </p>
+      ) : null}
+      {kind === "SKK" ? (
+        <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-800">
+          Template ANA/JOJO mengikuti contoh surat perusahaan. Nama, NIK,
+          jabatan, dan CV diambil dari data karyawan; periode memakai isian di
+          atas atau tanggal masuk/keluar. Untuk keterangan bahwa karyawan masih
+          aktif, pilih Surat masih bekerja. Surat dengan NIK hanya tersedia bagi
+          pengguna berizin data sensitif. Tanda tangan dilakukan setelah surat
+          diperiksa.
         </p>
       ) : null}
       <p className="text-xs text-slate-500">

@@ -1,3 +1,4 @@
+import { renderWorkReferenceV2 } from "./reference-pdf-v2";
 import PDFDocument from "pdfkit";
 import type { LetterSnapshot } from "./templates";
 export async function renderLetterPdf(
@@ -20,6 +21,17 @@ export async function renderLetterPdf(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
   });
+  if (snapshot.version === 2) {
+    try {
+      renderWorkReferenceV2(doc, snapshot, number);
+    } catch (error) {
+      doc.end();
+      await result;
+      throw error;
+    }
+    doc.end();
+    return result;
+  }
   doc
     .font("Helvetica-Bold")
     .fontSize(16)
