@@ -16,15 +16,15 @@ export default function OutletForm({ action, brands, companies, outlet }: {
   return <form action={action} className="grid min-w-0 gap-3 sm:grid-cols-2">
     {outlet && <input type="hidden" name="id" value={outlet.id} />}
     <label className="grid min-w-0 gap-1 text-sm">Nama outlet
-      <input name="name" required maxLength={150} defaultValue={outlet?.name ?? ""} className={inputClass} placeholder="Contoh: JOJO AYANI" />
+      <input aria-label="Nama outlet" name="name" required maxLength={150} defaultValue={outlet?.name ?? ""} className={inputClass} placeholder="Contoh: JOJO AYANI" />
     </label>
     <label className="grid min-w-0 gap-1 text-sm">Brand outlet
-      <select name="brandId" required value={brand} onChange={e => { setBrand(e.target.value); setCompany(""); }} className={inputClass}>
+      <select aria-label="Brand outlet" name="brandId" required value={brand} onChange={e => { setBrand(e.target.value); setCompany(""); }} className={inputClass}>
         <option value="">Pilih brand</option>{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
       </select>
     </label>
     <label className="grid min-w-0 gap-1 text-sm sm:col-span-2">CV pemilik outlet
-      <select name="companyId" required disabled={!brand} value={company} onChange={e => setCompany(e.target.value)} className={inputClass}>
+      <select aria-label="CV pemilik outlet" name="companyId" required disabled={!brand} value={company} onChange={e => setCompany(e.target.value)} className={inputClass}>
         <option value="">Pilih CV</option>{companies.filter(c => String(c.brand_id) === brand && (c.is_active || c.id === outlet?.company_id)).map(c => <option key={c.id} value={c.id}>{c.name}{!c.is_active ? " (nonaktif)" : ""}</option>)}
       </select>
     </label>
