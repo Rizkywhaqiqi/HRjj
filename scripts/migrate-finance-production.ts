@@ -43,7 +43,14 @@ async function main() {
     let outletReport;
     if (version === "0021_reconcile_outlet_cv.sql") {
       await conn.beginTransaction();
-      outletReport = await reconcileOutletCv(conn);
+      try {
+        outletReport = await reconcileOutletCv(conn);
+      } catch (error) {
+        const [brands] = await conn.query<RowDataPacket[]>("SELECT id,code,name FROM brands ORDER BY id");
+        const [companies] = await conn.query<RowDataPacket[]>("SELECT id,brand_id,name FROM companies ORDER BY id");
+        console.error("[outlet-cv-diagnostic] " + JSON.stringify({brands,companies,code:(error as {code?:string}).code,sqlState:(error as {sqlState?:string}).sqlState,reason:error instanceof Error && error.message.startsWith("Outlet") ? error.message : "Database query failed"}));
+        throw error;
+      }
     }
     await conn.execute(
       "INSERT INTO schema_migrations(version,checksum) VALUES (?,?)",
