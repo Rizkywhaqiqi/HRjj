@@ -20,8 +20,11 @@ test("mapped outlet derives CV and rejects forged CV or brand without rewriting 
     const [ana] = await conn.query<RowDataPacket[]>("SELECT id FROM brands WHERE code='ANA'");
     const [alias] = await conn.execute<import("mysql2/promise").ResultSetHeader>("INSERT INTO locations(brand_id,name) VALUES (?,?)",[ana[0].id,"Ana Saltbread Juanda"]);
     const [wrongBrand] = await conn.execute<import("mysql2/promise").ResultSetHeader>("INSERT INTO locations(brand_id,name) VALUES (?,?)",[rows[0].brand_id,"ANA-SALTBREAD-JUANDA"]);
+    await conn.execute("UPDATE locations SET is_active=1 WHERE name='JLY MEGA MALL'");
     const migration = await readFile("database/migrations/0020_complete_outlet_catalog.sql","utf8");
     for (const sql of migration.replace(/^--.*$/gm,"").split(";")) if (sql.trim()) await conn.query(sql);
+    const [closed] = await conn.query<RowDataPacket[]>("SELECT is_active FROM locations WHERE name='JLY MEGA MALL'");
+    assert.equal(Number(closed[0].is_active),0);
     const [mappedAlias] = await conn.execute<RowDataPacket[]>("SELECT c.name FROM outlet_companies oc JOIN companies c ON c.id=oc.company_id WHERE oc.location_id=?",[alias.insertId]);
     assert.equal(mappedAlias[0].name,"CV Ana Bakery Indonesia");
     const [unmappedAlias] = await conn.execute<RowDataPacket[]>("SELECT company_id FROM outlet_companies WHERE location_id=?",[wrongBrand.insertId]);

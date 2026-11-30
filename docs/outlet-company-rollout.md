@@ -15,3 +15,5 @@ Uji penerimaan: tambah karyawan brand Jojo → JOJO AYANI → CV Multi Rasa Sent
 Rekap yang diunggah ulang 30 November 2026 sudah diperiksa; pembagian 35 entri / 5 CV sama. Tidak ada perubahan diam-diam pada master atau riwayat karyawan hanya karena file diunggah ulang.
 
 0020 juga mengisi pemetaan nama yang hanya berbeda spasi/tanda baca atau penulisan Saltbread dalam brand yang sama, hanya bila CV sumber tunggal dan belum ada pemetaan admin. Koreksi pribadi karyawan mempertahankan penempatan tersimpan dan tidak menulis ulang kolom organisasi.
+
+0020 menonaktifkan master JLY Mega Mall sesuai catatan tutup 30 September 2026, tanpa menonaktifkan karyawan atau menghapus riwayat.

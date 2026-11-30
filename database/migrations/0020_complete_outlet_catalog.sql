@@ -11,6 +11,11 @@ JOIN companies c ON c.brand_id=b.id AND c.name='CV Rasa Manis Nusantara'
 WHERE UPPER(REGEXP_REPLACE(l.name,'[^A-Za-z0-9]',''))='JOJOXJLYSUWIGNYO'
 ON DUPLICATE KEY UPDATE company_id=VALUES(company_id);
 
+-- Outlet closed on 2026-09-30 according to the supplied recap.
+-- This does not deactivate employees or remove historical records.
+UPDATE locations l JOIN brands b ON b.id=l.brand_id AND b.code='JLY'
+SET l.is_active=0 WHERE UPPER(REGEXP_REPLACE(l.name,'[^A-Za-z0-9]',''))='JLYMEGAMALL';
+
 -- Backfill spelling-only aliases within the same brand, only if ownership is unambiguous.
 -- No fuzzy matching and no override of existing admin mappings.
 INSERT INTO outlet_companies(location_id,company_id)
