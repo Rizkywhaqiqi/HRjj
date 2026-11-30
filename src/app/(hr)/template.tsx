@@ -4,5 +4,5 @@ export default function WorkspaceTemplate({
 }: {
   children: ReactNode;
 }) {
-  return <div className="workspace-reveal">{children}</div>;
+  return <div className="workspace-reveal min-w-0">{children}</div>;
 }

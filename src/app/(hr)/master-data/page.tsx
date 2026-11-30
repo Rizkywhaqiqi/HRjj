@@ -38,6 +38,7 @@ import {
   Badge,
   inputClass,
   buttonPrimary,
+  buttonSecondary,
   buttonDanger,
 } from "@/components/ui/primitives";
 import { FlashAlerts, readFlash } from "@/components/shared/flash";
@@ -69,12 +70,8 @@ function TextInput({
   );
 }
 
-function Submit({ children = "Tambah" }: { children?: string }) {
-  return (
-    <button type="submit" className={buttonPrimary}>
-      {children}
-    </button>
-  );
+function Submit({children="Simpan"}:{children?:string}) {
+ return <SubmitButton pendingLabel="Menyimpan...">{children}</SubmitButton>;
 }
 
 function RecordActions({
@@ -89,12 +86,12 @@ function RecordActions({
   editForm: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <details className="relative">
-        <summary className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+    <div className="flex w-full min-w-0 flex-wrap items-start gap-2 sm:w-auto">
+      <details className="min-w-0 max-w-full">
+        <summary className={`${buttonSecondary} cursor-pointer`}>
           Edit
         </summary>
-        <div className="absolute right-0 z-10 mt-2 w-[min(90vw,28rem)] rounded-xl border border-slate-200 bg-white p-4 shadow-lg">
+        <div className="mt-3 w-[min(80vw,28rem)] max-w-full rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           {editForm}
         </div>
       </details>
@@ -104,13 +101,13 @@ function RecordActions({
         <input type="hidden" name="nextActive" value={isActive ? "0" : "1"} />
         <SubmitButton
           unstyled
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className={buttonSecondary}
         >
           {isActive ? "Nonaktifkan" : "Aktifkan"}
         </SubmitButton>
       </form>
       <details>
-        <summary className="cursor-pointer rounded-lg px-2 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+        <summary className={`${buttonDanger} cursor-pointer`}>
           Hapus
         </summary>
         <form
@@ -211,10 +208,10 @@ export default async function MasterDataPage({
       ? params.section
       : "all";
   const titles: Record<string, string> = {
-    all: "Semua Referensi",
+    all: "Semua Master Data",
     organisation: "Brand & CV",
     positions: "Jabatan & Divisi",
-    locations: "Outlet",
+    locations: "Outlet & CV",
     references: "Kontrak & Alasan Keluar",
   };
   const canManage = actor.scopeAll && hasPermission(actor, PERMISSIONS.masterDataManage);
@@ -237,12 +234,12 @@ export default async function MasterDataPage({
           {canManage ? (
             <form
               action={createBrandAction}
-              className="mb-5 grid gap-2 sm:grid-cols-[0.7fr_1fr_1.4fr_auto]"
+              className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-[0.7fr_1fr_1.4fr_auto]"
             >
               <TextInput name="code" placeholder="Kode" required />
               <TextInput name="name" placeholder="Nama brand" required />
               <TextInput name="description" placeholder="Deskripsi" />
-              <Submit />
+              <Submit>Tambah brand</Submit>
             </form>
           ) : null}
           <ul className="space-y-2">
@@ -251,7 +248,7 @@ export default async function MasterDataPage({
                 key={item.id}
                 className="rounded-xl border border-slate-200 bg-slate-50 p-3"
               >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <p className="text-sm">
                       <b>{item.code}</b> · {item.name}
@@ -343,7 +340,7 @@ export default async function MasterDataPage({
                 key={item.id}
                 className="rounded-xl border border-slate-200 bg-slate-50 p-3"
               >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <b className="text-sm">{item.name}</b>
@@ -430,14 +427,14 @@ export default async function MasterDataPage({
           {canManage ? (
             <form action={createDivisionAction} className="mb-5 flex gap-2">
               <TextInput name="name" placeholder="Nama divisi" required />
-              <Submit />
+              <Submit>Tambah divisi</Submit>
             </form>
           ) : null}
           <ul className="space-y-2">
             {divisions.map((division) => (
               <li
                 key={division.id}
-                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between"
               >
                 <div className="font-semibold">{division.name}</div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -490,14 +487,14 @@ export default async function MasterDataPage({
                 ))}
               </select>
               <TextInput name="name" placeholder="Nama jabatan" required />
-              <Submit />
+              <Submit>Tambah jabatan</Submit>
             </form>
           ) : null}
           <ul className="space-y-2">
             {positions.map((position) => (
               <li
                 key={position.id}
-                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between"
               >
                 <div>
                   <p className="text-sm font-semibold">{position.name}</p>
@@ -562,7 +559,7 @@ export default async function MasterDataPage({
                 key={item.id}
                 className="rounded-xl border border-slate-200 bg-slate-50 p-3"
               >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold">{item.name}</span>
                     {item.city ? (
@@ -616,14 +613,14 @@ export default async function MasterDataPage({
                 <input type="checkbox" name="rehirable" defaultChecked /> Bisa
                 rehire
               </label>
-              <Submit />
+              <Submit>Tambah alasan keluar</Submit>
             </form>
           ) : null}
           <ul className="space-y-2">
             {exitReasons.map((item) => (
               <li
                 key={item.id}
-                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium">{item.name}</span>
@@ -728,7 +725,7 @@ export default async function MasterDataPage({
             {contractTypes.map((item) => (
               <li
                 key={item.id}
-                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium">{item.name}</span>

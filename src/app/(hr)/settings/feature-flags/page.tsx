@@ -1,3 +1,4 @@
+import { FEATURE_FLAGS } from "@/core/module-registry";
 import { SubmitButton } from "@/components/ui/form";
 import { requirePermission } from "@/core/rbac/guard";
 import { PERMISSIONS } from "@/core/rbac/permissions";
@@ -5,7 +6,7 @@ import {
   listFeatureFlags,
   setFeatureFlagAction,
 } from "@/modules/feature-flags";
-import { Card, CardBody, PageHeader, Badge } from "@/components/ui/primitives";
+import { Card, CardBody, PageHeader, Badge, buttonSecondary } from "@/components/ui/primitives";
 import { FlashAlerts, readFlash } from "@/components/shared/flash";
 
 export const instant = false;
@@ -21,7 +22,7 @@ export default async function FeatureFlagsPage({
   return (
     <div>
       <PageHeader
-        title="Modul aplikasi"
+        title="Modul Aplikasi"
         description="Aktifkan atau nonaktifkan modul tanpa mengubah kode aplikasi."
       />
       <FlashAlerts {...readFlash(params)} />
@@ -35,7 +36,7 @@ export default async function FeatureFlagsPage({
               >
                 <div>
                   <p className="font-semibold text-slate-900">{flag.label}</p>
-                  <p className="text-xs text-slate-500">{flag.feature_key}</p>
+                  <p className="text-xs text-slate-500">{FEATURE_FLAGS.find(f=>f.key===flag.feature_key)?.description??"Pengaturan modul internal."}</p>
                 </div>
                 <form
                   action={setFeatureFlagAction}
@@ -56,7 +57,7 @@ export default async function FeatureFlagsPage({
                   />
                   <SubmitButton
                     unstyled
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    className={buttonSecondary}
                   >
                     {flag.is_enabled ? "Nonaktifkan" : "Aktifkan"}
                   </SubmitButton>

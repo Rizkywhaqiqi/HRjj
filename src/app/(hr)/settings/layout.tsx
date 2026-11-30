@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { requireStaffSession } from "@/core/auth/session";
 import { hasPermission, ForbiddenError } from "@/core/rbac/guard";
 import { PERMISSIONS } from "@/core/rbac/permissions";
-import { SubNav } from "@/components/layout/sub-nav";
 
 export const instant = false;
 
@@ -34,7 +33,6 @@ export default async function SettingsLayout({
 
   return (
     <div>
-      <SubNav items={items} />
       {children}
     </div>
   );

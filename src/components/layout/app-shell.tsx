@@ -9,6 +9,7 @@ import type { SessionUser } from "@/types/database";
 import { logoutAction } from "@/modules/users/actions";
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { Badge, cn } from "@/components/ui/primitives";
+import { PageContext } from "./page-context";
 import { MobileNav } from "./mobile-nav";
 import { NavSectionGroups } from "./nav-section-groups";
 
@@ -76,7 +77,8 @@ export function AppShell({
   children: ReactNode;
 }) {
   return (
-    <div className="hr-workspace relative isolate min-h-dvh bg-surface lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="hr-workspace relative isolate min-h-dvh bg-surface lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)]">
+      <a href="#main-content" className="fixed left-4 top-3 z-50 -translate-y-24 rounded-xl bg-brand-800 px-4 py-3 text-white focus:translate-y-0">Lewati navigasi ke isi halaman</a>
       <WorkspaceParticles />
       <aside className="hidden border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
         <div className="px-5 py-5">
@@ -97,7 +99,7 @@ export function AppShell({
             <MotionPreference />
             <Link
               href="/ganti-password"
-              className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+              className="flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
             >
               <KeyRound aria-hidden="true" size={15} />
               Ganti password
@@ -105,7 +107,7 @@ export function AppShell({
             <form action={logoutAction}>
               <SubmitButton
                 unstyled
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
               >
                 <LogOut aria-hidden="true" size={15} />
                 Keluar
@@ -116,14 +118,19 @@ export function AppShell({
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur lg:hidden">
-          <BrandMark />
-          <MobileNav
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur lg:min-h-[4.5rem] lg:px-8 lg:py-3">
+          <div className="lg:hidden"><BrandMark /></div>
+          <div className="hidden min-w-0 lg:block"><Suspense fallback={<div className="h-4 w-48 rounded bg-slate-100"/>}><PageContext sections={sections}/></Suspense></div>
+          <div className="hidden shrink-0 items-center gap-3 lg:flex"><ScopeBadge user={user}/><span className="max-w-48 truncate text-xs font-medium text-slate-500">{user.roleName}</span></div>
+          <div className="lg:hidden"><MobileNav
             sections={sections}
             user={{ name: user.name, roleName: user.roleName }}
-          />
+          /></div>
         </header>
+        <div className="border-b border-slate-100 bg-white px-4 py-2.5 lg:hidden"><Suspense fallback={<div className="h-4 w-40 rounded bg-slate-100"/>}><PageContext sections={sections}/></Suspense></div>
         <main
+          id="main-content"
+          tabIndex={-1}
           className={cn(
             "mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]",
             "sm:px-6 lg:px-8",

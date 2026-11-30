@@ -87,3 +87,12 @@ jobs:
 
       - name: Responsive browser checks with dummy data
         run: npm run test:responsive
+
+      - name: Save responsive UI review artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hr-workspace-ui-review
+          path: test-results/
+          retention-days: 3
+          if-no-files-found: ignore

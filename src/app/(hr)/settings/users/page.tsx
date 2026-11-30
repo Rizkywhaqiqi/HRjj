@@ -1,3 +1,4 @@
+import Form from "next/form";
 import { hasPermission, requirePermission } from "@/core/rbac/guard";
 import { PERMISSIONS } from "@/core/rbac/permissions";
 import { listRoleOptions, listUsers } from "@/modules/users";
@@ -47,7 +48,7 @@ export default async function UsersPage({
   return (
     <div>
       <PageHeader
-        title="Pengguna internal"
+        title="Pengguna Internal"
         description="Kelola akses staf, peran, cakupan brand, dan sesi login."
       />
 
@@ -63,7 +64,7 @@ export default async function UsersPage({
 
       <Card>
         <CardBody>
-          <form method="get" className="mb-4 flex flex-col gap-2 sm:flex-row">
+          <Form action="/settings/users" className="mb-4 flex flex-col gap-2 sm:flex-row">
             <input
               type="search"
               name="search"
@@ -74,7 +75,7 @@ export default async function UsersPage({
             <button type="submit" className={buttonSecondary}>
               Cari
             </button>
-          </form>
+          </Form>
 
           {result.users.length === 0 ? (
             <EmptyState

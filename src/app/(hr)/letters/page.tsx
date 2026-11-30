@@ -62,7 +62,7 @@ export default async function LettersPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Surat & riwayat"
+        title="Surat & Riwayat"
         description="Buat surat dari template bawaan. Riwayat menyimpan isi asli; PDF dibuat saat dibutuhkan."
         action={
           <Link href="/employees" className={buttonSecondary}>

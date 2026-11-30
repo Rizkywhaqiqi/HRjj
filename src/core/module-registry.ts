@@ -1,3 +1,4 @@
+import { navigationAccess } from "./navigation";
 import { PERMISSIONS, type PermissionCode } from "./rbac/permissions";
 import { isFeatureEnabled } from "./rbac/guard";
 
@@ -8,7 +9,12 @@ export type NavIconName =
   | "users"
   | "shield"
   | "toggle"
-  | "history";
+  | "history"
+  | "file"
+  | "wallet"
+  | "map"
+  | "chart"
+  | "check";
 
 export interface NavItem {
   readonly label: string;
@@ -16,6 +22,7 @@ export interface NavItem {
   readonly icon: NavIconName;
   readonly permission: PermissionCode;
   readonly featureKey?: string;
+  readonly requiredPermissions?: readonly PermissionCode[];
 }
 
 export interface NavSection {
@@ -54,14 +61,14 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       {
         label: "Kontrak & Pengingat",
         href: "/contracts",
-        icon: "briefcase",
+        icon: "file",
         permission: PERMISSIONS.contractView,
         featureKey: "contracts",
       },
       {
         label: "Surat & Riwayat",
         href: "/letters",
-        icon: "history",
+        icon: "file",
         permission: PERMISSIONS.letterView,
         featureKey: "letters",
       },
@@ -73,14 +80,14 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       {
         label: "Data Gaji Karyawan",
         href: "/finance",
-        icon: "users",
+        icon: "wallet",
         permission: PERMISSIONS.financeView,
         featureKey: "employees",
       },
       {
         label: "Pengajuan Perubahan Gaji",
         href: "/finance/requests",
-        icon: "briefcase",
+        icon: "wallet",
         permission: PERMISSIONS.financeView,
         featureKey: "employees",
       },
@@ -99,8 +106,16 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       {
         label: "Laporan Karyawan",
         href: "/reports",
-        icon: "history",
+        icon: "chart",
         permission: PERMISSIONS.reportView,
+        featureKey: "reports",
+      },
+      {
+        label: "Pemeriksaan Data",
+        href: "/reports/data-quality",
+        icon: "check",
+        permission: PERMISSIONS.reportView,
+        requiredPermissions: [PERMISSIONS.employeeView,PERMISSIONS.employeeViewPrivateFields],
         featureKey: "reports",
       },
     ],
@@ -109,7 +124,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     label: "Master Data",
     items: [
       {
-        label: "Semua Referensi",
+        label: "Semua Master Data",
         href: "/master-data",
         icon: "building",
         permission: PERMISSIONS.masterDataView,
@@ -127,9 +142,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         permission: PERMISSIONS.masterDataView,
       },
       {
-        label: "Outlet",
+        label: "Outlet & CV",
         href: "/master-data?section=locations",
-        icon: "building",
+        icon: "map",
         permission: PERMISSIONS.masterDataView,
       },
       {
@@ -144,7 +159,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     label: "Pengaturan",
     items: [
       {
-        label: "Pengguna",
+        label: "Pengguna Internal",
         href: "/settings/users",
         icon: "users",
         permission: PERMISSIONS.userView,
@@ -209,7 +224,7 @@ export async function visibleNavSections(
     NAV_SECTIONS.map(async (section) => {
       const items = await Promise.all(
         section.items.map(async (item) => {
-          if (!permissions.includes(item.permission)) return null;
+          if (!navigationAccess(permissions,item)) return null;
           if (item.featureKey && !(await isFeatureEnabled(item.featureKey)))
             return null;
           return item;

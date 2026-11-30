@@ -377,3 +377,46 @@ test("data quality review keeps candidate identities and profile actions readabl
  await expect(page.getByRole('link',{name:'Periksa penempatan',exact:true})).toHaveCount(1);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
 });
+
+
+for (const screen of ['employees','employee-new','employee-import','master-data','settings-users','settings-roles','modules']) {
+ test(`${screen}: page heading, controls and content fit mobile and desktop`,async({page})=>{
+  for(const width of [360,768,1440]){
+   await page.setViewportSize({width,height:900});await page.goto(`/responsive-check/${screen}`);
+   await expect(page.locator('main h1')).toBeVisible();
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+  }
+ });
+}
+test('one-item navigation opens directly and expanded inactive groups survive page changes',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto('/responsive-check/single-nav');
+ const sidebar=page.locator('aside');
+ await expect(sidebar.getByRole('button',{name:'Laporan',exact:true})).toHaveCount(0);
+ await expect(sidebar.getByRole('link',{name:'Laporan Karyawan',exact:true})).toBeVisible();
+ await page.goto('/responsive-check/finance');await page.waitForFunction(()=>document.documentElement.dataset.fixtureReady==='true');
+ await sidebar.getByRole('button',{name:'Administrasi HR',exact:true}).click();
+ await sidebar.getByRole('link',{name:'Riwayat Perubahan Gaji',exact:true}).click();
+ await expect(sidebar.getByRole('button',{name:'Administrasi HR',exact:true})).toHaveAttribute('aria-expanded','true');
+ await expect(sidebar.locator('a[aria-current="page"]')).toHaveCount(1);
+ await expect(page.getByRole('navigation',{name:'Jejak halaman'})).toContainText('Riwayat Perubahan Gaji');
+});
+test('master edit panels stay inside the page and shared focus navigation reaches content',async({page})=>{
+ await page.setViewportSize({width:360,height:800});await page.goto('/responsive-check/master-data');
+ const section=page.locator('main details').filter({has:page.getByRole('heading',{name:'Brand',exact:true})}).first();
+ await section.locator('summary').first().click();await section.getByText('Edit',{exact:true}).click();
+ await expect(section.locator('input[name="code"]').last()).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
+ await page.goto('/responsive-check/contracts');await page.waitForFunction(()=>document.documentElement.dataset.fixtureReady==='true');
+ await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Lewati navigasi ke isi halaman'})).toBeFocused();
+ await page.keyboard.press('Enter');await expect(page.locator('#main-content')).toBeFocused();
+});
+test('capture workspace navigation and page hierarchy for visual review',async({page})=>{
+ await page.setViewportSize({width:1440,height:1000});await page.goto('/responsive-check/finance');
+ await page.waitForFunction(()=>document.documentElement.dataset.fixtureReady==='true');
+ await page.screenshot({path:'test-results/workspace-desktop.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});await page.goto('/responsive-check/employees');
+ await page.screenshot({path:'test-results/employees-page-mobile.png',fullPage:true});
+ await page.getByRole('button',{name:'Buka menu navigasi'}).click();
+ await page.screenshot({path:'test-results/workspace-mobile-menu.png'});
+});

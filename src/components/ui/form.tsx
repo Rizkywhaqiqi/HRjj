@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { buttonDanger, buttonPrimary, buttonSecondary, cn } from "./primitives";
@@ -40,7 +41,7 @@ export function SubmitButton({
       aria-busy={pending}
       className={cn(!unstyled && VARIANTS[variant], className)}
     >
-      {pending ? pendingLabel : children}
+      {pending ? <><Loader2 aria-hidden="true" size={16} className="shrink-0 animate-spin motion-reduce:animate-none"/>{pendingLabel}</> : children}
     </button>
   );
 }
