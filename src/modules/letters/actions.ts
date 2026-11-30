@@ -10,7 +10,12 @@ import { firstIssueMessage, redirectWithMessage } from "@/core/http/navigation";
 import { letterCreateSchema } from "./schema";
 import { assertNoContractOverlap } from "@/modules/contracts/overlap";
 import { validateContractPeriod } from "@/modules/contracts/policy";
-import { createSnapshot } from "./templates";
+import {
+  createSnapshot,
+  createWorkReference,
+  referenceBrand,
+} from "./templates";
+import { decryptField } from "@/core/crypto/field-encrypt";
 export async function createLetterAction(formData: FormData): Promise<void> {
   const actor = await requirePermission(PERMISSIONS.letterCreate);
   await requireFeatureEnabled("letters");
@@ -41,7 +46,7 @@ export async function createLetterAction(formData: FormData): Promise<void> {
   try {
     letterId = await withTransaction(async (connection) => {
       const [rows] = await connection.execute<RowDataPacket[]>(
-        `SELECT e.id,e.employee_code,e.full_name,e.is_active,e.company_id,DATE_FORMAT(e.join_date,'%Y-%m-%d') join_date,DATE_FORMAT(e.exit_date,'%Y-%m-%d') exit_date,c.name company_name,b.code brand_code,p.name position_name,l.name location_name FROM employees e LEFT JOIN companies c ON c.id=e.company_id INNER JOIN brands b ON b.id=e.brand_id INNER JOIN positions p ON p.id=e.position_id INNER JOIN locations l ON l.id=e.location_id WHERE e.id=? AND ${scope.clause} LIMIT 1 FOR UPDATE`,
+        `SELECT e.id,e.employee_code,e.full_name,e.is_active,e.company_id,e.nik_encrypted,DATE_FORMAT(e.join_date,'%Y-%m-%d') join_date,DATE_FORMAT(e.exit_date,'%Y-%m-%d') exit_date,c.name company_name,b.code brand_code,p.name position_name,l.name location_name FROM employees e LEFT JOIN companies c ON c.id=e.company_id INNER JOIN brands b ON b.id=e.brand_id INNER JOIN positions p ON p.id=e.position_id INNER JOIN locations l ON l.id=e.location_id WHERE e.id=? AND ${scope.clause} LIMIT 1 FOR UPDATE`,
         [d.employeeId, ...scope.params],
       );
       const e = rows[0];
@@ -137,6 +142,25 @@ export async function createLetterAction(formData: FormData): Promise<void> {
         );
         trackedContractId = created.insertId;
       }
+      const letterhead = referenceBrand(String(e.brand_code));
+      const brandedReference = d.type === "SKK" && letterhead !== null;
+      if (brandedReference) {
+        if (!actor.permissions.includes(PERMISSIONS.employeeViewSensitive))
+          throw new Error(
+            "Surat dengan NIK memerlukan izin melihat data sensitif.",
+          );
+        if (
+          !e.nik_encrypted ||
+          !/^\d{16}$/.test(decryptField(String(e.nik_encrypted)))
+        )
+          throw new Error("Lengkapi NIK karyawan sebelum membuat surat ini.");
+        const start = d.startDate || e.join_date;
+        const end = d.endDate || e.exit_date;
+        if (!start || !end || end < start || end > d.issuedDate)
+          throw new Error(
+            "Isi periode bekerja yang valid, dengan tanggal akhir tidak melewati tanggal surat. Untuk karyawan yang masih bekerja, gunakan Surat masih bekerja.",
+          );
+      }
       const year = Number(d.issuedDate.slice(0, 4));
       await connection.execute(
         "INSERT INTO letter_sequences (company_id,letter_year,next_number) VALUES (?,?,1) ON DUPLICATE KEY UPDATE next_number=next_number",
@@ -150,28 +174,46 @@ export async function createLetterAction(formData: FormData): Promise<void> {
         "UPDATE letter_sequences SET next_number=next_number+1 WHERE company_id=? AND letter_year=?",
         [e.company_id, year],
       );
-      const number = `${e.brand_code}/CV${e.company_id}/${d.type}/${year}/${String(seq[0].next_number).padStart(4, "0")}`;
-      const snapshot = createSnapshot({
-        type: d.type,
-        fullName: String(e.full_name),
-        employeeCode: String(e.employee_code),
-        company: String(e.company_name),
-        position: String(e.position_name),
-        location: String(e.location_name),
-        issuedDate: d.issuedDate,
-        joinDate: e.join_date ?? "Belum diisi",
-        startDate: d.startDate ?? "",
-        endDate:
-          d.endDate ??
-          (d.type === "SKK" && !e.is_active ? e.exit_date : "") ??
-          "",
-        salary: new Intl.NumberFormat("id-ID").format(d.salary ?? 0),
-        purpose: d.purpose,
-        warningLevel: d.warningLevel,
-        incident: d.incident,
-        terms: d.terms,
-        signatory: d.signatory,
-      });
+      const serial = String(seq[0].next_number).padStart(4, "0");
+      const number = brandedReference
+        ? `${serial}/SK/${e.brand_code}-CV${e.company_id}/HRD/${year}`
+        : `${e.brand_code}/CV${e.company_id}/${d.type}/${year}/${serial}`;
+      const snapshot = brandedReference
+        ? createWorkReference({
+            fullName: String(e.full_name),
+            employeeCode: String(e.employee_code),
+            company: String(e.company_name),
+            position: String(e.position_name),
+            location: String(e.location_name),
+            issuedDate: d.issuedDate,
+            startDate: d.startDate || e.join_date,
+            endDate: d.endDate || e.exit_date,
+            signatory: d.signatory,
+            signatoryPosition: d.signatoryPosition,
+            letterhead: letterhead!,
+            nikEncrypted: String(e.nik_encrypted),
+          })
+        : createSnapshot({
+            type: d.type,
+            fullName: String(e.full_name),
+            employeeCode: String(e.employee_code),
+            company: String(e.company_name),
+            position: String(e.position_name),
+            location: String(e.location_name),
+            issuedDate: d.issuedDate,
+            joinDate: e.join_date ?? "Belum diisi",
+            startDate: d.startDate ?? "",
+            endDate:
+              d.endDate ??
+              (d.type === "SKK" && !e.is_active ? e.exit_date : "") ??
+              "",
+            salary: new Intl.NumberFormat("id-ID").format(d.salary ?? 0),
+            purpose: d.purpose,
+            warningLevel: d.warningLevel,
+            incident: d.incident,
+            terms: d.terms,
+            signatory: d.signatory,
+          });
       const [r] = await connection.execute<ResultSetHeader>(
         "INSERT INTO letters (letter_number,type,employee_id,company_id,template_id,file_path,status,issued_date,metadata,created_by) VALUES (?,?,?,?,NULL,?,'ISSUED',?,?,?)",
         [
@@ -179,7 +221,7 @@ export async function createLetterAction(formData: FormData): Promise<void> {
           d.type,
           d.employeeId,
           e.company_id,
-          `snapshot:v1:${randomUUID()}`,
+          `snapshot:v${snapshot.version}:${randomUUID()}`,
           d.issuedDate,
           JSON.stringify({ snapshot }),
           actor.id,
@@ -227,7 +269,7 @@ export async function createLetterAction(formData: FormData): Promise<void> {
     action: "letter.create",
     entityType: "letter",
     entityId: letterId,
-    details: { type: d.type, storage: "snapshot", version: 1 },
+    details: { type: d.type, storage: "snapshot" },
   });
   redirectWithMessage(
     `/letters/${letterId}/preview`,

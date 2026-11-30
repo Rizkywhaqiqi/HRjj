@@ -72,6 +72,10 @@ test("mobile navigation closes on Escape, route selection and desktop resize", a
   await dialog
     .getByRole("link", { name: "Data Karyawan", exact: true })
     .click();
+  // Closing the menu is immediate; the route transition must settle before
+  // opening it again or testing breakpoint changes on the next page.
+  await expect(page).toHaveURL(/\/responsive-check\/employees$/);
+  await expect(page.getByRole("heading", { name: "Data Karyawan", exact: true })).toBeVisible();
   await expect(dialog).toBeHidden();
   await trigger.click();
   await page.setViewportSize({ width: 1440, height: 900 });

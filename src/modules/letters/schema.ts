@@ -31,6 +31,7 @@ export const letterCreateSchema = z
     warningLevel: z.enum(["SP1", "SP2", "SP3"]).default("SP1"),
     incident: z.string().trim().max(2000).default(""),
     terms: z.string().trim().max(12000).default(""),
+    signatoryPosition: z.string().trim().min(2).max(150).default("HRD"),
     signatory: z
       .string()
       .trim()
@@ -49,7 +50,7 @@ export const letterCreateSchema = z
         "incident",
         "SP membutuhkan uraian kejadian dan tanggal akhir berlaku.",
       );
-    if (["SKK", "STILL_WORKING"].includes(d.type) && !d.purpose)
+    if (d.type === "STILL_WORKING" && !d.purpose)
       issue("purpose", "Keperluan surat wajib diisi.");
     if (["CONTRACT", "NDA"].includes(d.type) && !d.terms)
       issue("terms", "Ketentuan perjanjian wajib diisi.");
