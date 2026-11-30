@@ -339,3 +339,31 @@ test("employee CV follows outlet and resets when brand changes on mobile", async
   await expect(page.locator('input[name="companyId"]')).toHaveValue('3');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
 });
+
+
+test("Master Outlet saves outlet and CV in one form, filtering CV by brand", async ({page})=>{
+  await page.setViewportSize({width:360,height:800});
+  await page.goto('/responsive-check/master-outlet');
+  await page.getByLabel('Nama outlet', {exact:true}).fill('OUTLET BARU');
+  await page.getByLabel('Brand outlet', {exact:true}).selectOption('1');
+  const cv = page.getByLabel('CV pemilik outlet', {exact:true});
+  await expect(cv.locator('option[value="3"]')).toHaveCount(0);
+  await cv.selectOption('2');
+  await expect(page.locator('main form')).toHaveCount(1);
+  await expect(page.getByRole('button',{name:'Simpan CV outlet',exact:true})).toHaveCount(0);
+  await page.getByLabel('Brand outlet', {exact:true}).selectOption('2');
+  await expect(cv).toHaveValue('');
+  await cv.selectOption('3');
+  await page.getByRole('button',{name:'Tambah outlet',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Menyimpan outlet...',exact:true})).toBeDisabled();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
+});
+
+test("unmapped outlet never asks employee operator to choose CV manually", async ({page})=>{
+  await page.goto('/responsive-check/outlets');
+  await page.getByLabel('Brand',{exact:true}).selectOption('1');
+  await page.getByLabel('Outlet',{exact:true}).selectOption('4');
+  await expect(page.getByRole('alert')).toContainText('CV outlet belum diatur');
+  await expect(page.locator('select[name="companyId"]')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Simpan & aktifkan'})).toBeDisabled();
+});

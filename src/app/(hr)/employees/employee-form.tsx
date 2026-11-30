@@ -74,16 +74,10 @@ export default function EmployeeForm({
   canViewSensitive: boolean;
 }) {
   const [brandId, setBrandId] = useState("");
-  const [companyId, setCompanyId] = useState("");
   const [locationId, setLocationId] = useState("");
   const selectedOutlet = locations.find(l => String(l.id) === locationId);
   const [divisionId, setDivisionId] = useState("");
   const [positionId, setPositionId] = useState("");
-  const filteredCompanies = useMemo(
-    () =>
-      companies.filter((item) => !brandId || String(item.parentId) === brandId),
-    [companies, brandId],
-  );
   const filteredPositions = useMemo(
     () =>
       positions.filter(
@@ -202,7 +196,6 @@ export default function EmployeeForm({
               value={brandId}
               onChange={(event) => {
                 setBrandId(event.target.value);
-                setCompanyId("");
                 setLocationId("");
               }}
               className={inputClass}
@@ -217,22 +210,19 @@ export default function EmployeeForm({
           </FormField>
           <FormField label="Outlet" required>
             <select aria-label="Outlet" name="locationId" required disabled={!brandId} value={locationId} className={inputClass}
-              onChange={e => { const l=locations.find(l=>String(l.id)===e.target.value); setLocationId(e.target.value); setCompanyId(l?.company_id ? String(l.company_id) : ""); }}>
+              onChange={e => { setLocationId(e.target.value); }}>
               <option value="">Pilih outlet</option>
               {locations.filter(l=>l.brand_id == null || String(l.brand_id)===brandId).map(l=><option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
           </FormField>
           <FormField label="CV / perusahaan" required>
-            {selectedOutlet?.company_id ? <>
-              <input type="hidden" name="companyId" value={selectedOutlet.company_id} />
-              <input readOnly className={inputClass} value={companies.find(c=>c.id===selectedOutlet.company_id)?.name ?? "CV tidak tersedia"} />
-              <span className="text-xs text-slate-500">Terisi otomatis dari outlet.</span>
-            </> : <>
-              <select name="companyId" required disabled={!locationId} value={companyId} onChange={e=>setCompanyId(e.target.value)} className={inputClass}>
-                <option value="">Pilih CV</option>{filteredCompanies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              {locationId && <span className="text-xs text-amber-700">Outlet belum dipetakan. Admin dapat mengaturnya di Master Data → Outlet.</span>}
-            </>}
+            <input type="hidden" name="companyId" value={selectedOutlet?.company_id ?? ""} />
+            <input aria-label="CV otomatis" readOnly className={inputClass}
+              value={companies.find(c => c.id === selectedOutlet?.company_id)?.name ?? ""}
+              placeholder="Terisi setelah memilih outlet" />
+            {locationId && !selectedOutlet?.company_id ?
+              <span role="alert" className="text-xs text-amber-700">CV outlet belum diatur. Minta admin melengkapi Master Data → Outlet & CV.</span>
+              : <span className="text-xs text-slate-500">CV mengikuti tempat kerja, tanpa pilihan manual.</span>}
           </FormField>
           <FormField label="Divisi" required>
             <select
@@ -309,7 +299,7 @@ export default function EmployeeForm({
         <Link href="/employees" className={buttonSecondary}>
           Batal
         </Link>
-        <SubmitButton unstyled className={buttonPrimary}>
+        <SubmitButton disabled={!selectedOutlet?.company_id} unstyled className={buttonPrimary}>
           Simpan & aktifkan
         </SubmitButton>
       </div>

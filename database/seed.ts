@@ -288,10 +288,12 @@ async function seedMasterData(): Promise<void> {
 
     // Populate the reviewed outlet catalog after brands exist on a fresh install.
     // Execute only DML here; DDL belongs to migrations, outside this transaction.
-    const catalog = await readFile("database/migrations/0019_outlet_companies.sql", "utf8");
-    for (const statement of catalog.slice(catalog.indexOf("-- Correct")).split(";")) {
-      const sql = statement.replace(/^--.*$/gm, "").trim();
-      if (sql) await connection.query(sql);
+    for (const version of ["0019_outlet_companies.sql", "0020_complete_outlet_catalog.sql"]) {
+      const catalog = await readFile(`database/migrations/${version}`, "utf8");
+      const dml = version.startsWith("0019") ? catalog.slice(catalog.indexOf("-- Correct")) : catalog;
+      for (const statement of dml.replace(/^--.*$/gm, "").split(";")) {
+        if (statement.trim()) await connection.query(statement);
+      }
     }
     const divisionIds = new Map<string, number>();
     for (const divisionName of Object.keys(positionsByDivision)) {

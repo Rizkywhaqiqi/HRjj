@@ -15,6 +15,7 @@ export function SubmitButton({
   name,
   value,
   pendingLabel = "Menyimpan...",
+  disabled = false,
   variant = "primary",
   className,
   unstyled = false,
@@ -23,6 +24,7 @@ export function SubmitButton({
   name?: string;
   value?: string;
   pendingLabel?: string;
+  disabled?: boolean;
   variant?: keyof typeof VARIANTS;
   className?: string;
   unstyled?: boolean;
@@ -34,7 +36,7 @@ export function SubmitButton({
       type="submit"
       name={name}
       value={value}
-      disabled={pending}
+      disabled={pending || disabled}
       aria-busy={pending}
       className={cn(!unstyled && VARIANTS[variant], className)}
     >

@@ -138,7 +138,8 @@ async function parseRows(file: File, actor: SessionUser): Promise<ImportRow[]> {
       };
     }
     const outlet = references.locations.find(l => l.id === Number(normalized.locationId));
-    if (outlet?.companyId) {
+    if (!outlet?.companyId) return {row:rowNumber,errors:["CV outlet belum diatur. Lengkapi Master Data → Outlet & CV."]};
+    if (outlet.companyId) {
       if (normalized.companyId && Number(normalized.companyId) !== outlet.companyId)
         return { row: rowNumber, errors: ["CV tidak sesuai outlet."] };
       normalized.companyId = outlet.companyId;
