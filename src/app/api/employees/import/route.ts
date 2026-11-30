@@ -92,6 +92,8 @@ async function parseRows(file: File, actor: SessionUser): Promise<ImportRow[]> {
       );
       if (parsedDate) normalized[key] = parsedDate;
     }
+    const legacyLocation = references.locationAliases.find(a=>a.alias_location_id===Number(normalized.locationId));
+    if (legacyLocation) normalized.locationId=legacyLocation.canonical_location_id;
     try {
       for (const [id, name, options, label] of [
         ["brandId", "brandName", references.brands, "Brand"],

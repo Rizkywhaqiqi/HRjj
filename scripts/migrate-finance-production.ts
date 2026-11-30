@@ -1,5 +1,6 @@
 // Backward-compatible schema rollout, only after a successful production build.
 // Preview builds must never write to the shared production database.
+import { repairEmployeePlacement } from "../database/repair-employee-placement";
 import { reconcileOutletCv } from "../database/reconcile-outlet-cv";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -25,7 +26,7 @@ async function main() {
     );
     if (Number(locks[0]?.acquired) !== 1)
       throw new Error("Schema migration lock unavailable");
-    for (const version of ["0018_finance_foundation.sql", "0019_outlet_companies.sql", "0020_complete_outlet_catalog.sql", "0021_reconcile_outlet_cv.sql", "0022_reconcile_legacy_outlet_names.sql"]) {
+    for (const version of ["0018_finance_foundation.sql", "0019_outlet_companies.sql", "0020_complete_outlet_catalog.sql", "0021_reconcile_outlet_cv.sql", "0022_reconcile_legacy_outlet_names.sql", "0023_employee_initial_placement.sql"]) {
     const [rows] = await conn.execute<RowDataPacket[]>(
       "SELECT checksum FROM schema_migrations WHERE version=?",
       [version],
@@ -52,6 +53,11 @@ async function main() {
         throw error;
       }
     }
+    let employeeReport;
+    if (version === "0023_employee_initial_placement.sql") {
+      await conn.beginTransaction();
+      employeeReport = await repairEmployeePlacement(conn);
+    }
     await conn.execute(
       "INSERT INTO schema_migrations(version,checksum) VALUES (?,?)",
       [version, checksum],
@@ -59,6 +65,10 @@ async function main() {
     if (outletReport) {
       await conn.commit();
       console.info("[outlet-cv-reconciliation] " + JSON.stringify(outletReport));
+    }
+    if (employeeReport) {
+      await conn.commit();
+      console.info("[employee-initial-reconciliation] " + JSON.stringify(employeeReport));
     }
     console.info(`[finance-schema] Applied ${version}.`);
     }

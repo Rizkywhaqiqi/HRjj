@@ -1,8 +1,9 @@
 "use server";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 
+import { normalizeOutletKey } from "./outlet-keys";
 import { updateTag } from "next/cache";
-import { executeSql, withTransaction } from "@/core/db";
+import { executeSql, withTransaction, queryRows } from "@/core/db";
 import { AUDIT_ACTIONS, logAudit } from "@/core/audit/log";
 import { firstIssueMessage, redirectWithMessage } from "@/core/http/navigation";
 import { PERMISSIONS } from "@/core/rbac/permissions";
@@ -455,6 +456,11 @@ async function saveOutlet(formData: FormData, updating: boolean): Promise<void> 
   if (!parsed.success) fail("/master-data?section=locations", firstIssueMessage(parsed.error));
   const d = parsed.data;
   const id = updating ? Number(raw.id) : null;
+  const existingOutlets = await queryRows<RowDataPacket>("SELECT l.id,l.name,a.canonical_location_id FROM locations l LEFT JOIN outlet_aliases a ON a.alias_location_id=l.id");
+  if (id && existingOutlets.some(l=>l.id===id && l.canonical_location_id))
+    fail("/master-data?section=locations", "Ini alias riwayat. Gunakan outlet utama yang ditampilkan.");
+  if (existingOutlets.some(l=>l.id!==id && (!id || l.canonical_location_id!==id) && normalizeOutletKey(l.name)===normalizeOutletKey(d.name)))
+    fail("/master-data?section=locations", "Outlet yang sama sudah ada. Gunakan atau edit outlet utama, tanpa membuat duplikat.");
   let savedId = id;
   try {
     await withTransaction(async conn => {
@@ -755,6 +761,10 @@ export async function setMasterDataActiveAction(
   }
 
   const nextActive = formData.get("nextActive") === "1";
+  if (entity === "location" && nextActive) {
+    const aliases=await queryRows<RowDataPacket>("SELECT canonical_location_id FROM outlet_aliases WHERE alias_location_id=?",[parsed.data.id]);
+    if (aliases.length) fail(BASE,"Alias riwayat tidak dapat diaktifkan. Gunakan outlet utamanya.");
+  }
 
   await executeSql(`UPDATE ${config.table} SET is_active = ? WHERE id = ?`, [
     nextActive,

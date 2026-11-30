@@ -1,3 +1,4 @@
+import { normalizeOutletKey } from "../master-data/outlet-keys";
 export const EMPLOYEE_IMPORT_VERSION = "hrjj-employees-v1";
 export const EMPLOYEE_IMPORT_COLUMNS = [
   "employeeCode",
@@ -31,9 +32,13 @@ export function resolveOrganizationName(
     .trim()
     .toLocaleLowerCase("id-ID");
   if (!name) return null;
-  const matches = options.filter(
+  let matches = options.filter(
     (o) => o.name.trim().toLocaleLowerCase("id-ID") === name,
   );
+  if (matches.length === 0 && label === "Lokasi") {
+    const key = normalizeOutletKey(name);
+    matches = options.filter(o=>normalizeOutletKey(o.name)===key);
+  }
   if (matches.length !== 1)
     throw new Error(
       `${label} tidak ditemukan atau namanya ambigu. Gunakan pilihan pada sheet Referensi atau ID master.`,

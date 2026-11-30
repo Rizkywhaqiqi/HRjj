@@ -53,3 +53,12 @@ export async function reconcileOutletCv(conn: Connection) {
      WHERE r.outlet_key IS NULL ORDER BY l.name LIMIT 100`,[SOURCE]);
   return { source:SOURCE,coveredOutlets:Number(check[0].covered),matchedLocations:Number(check[0].matched_locations),changedLocations:Number(before[0].total),conflicts:0,unmatchedLocations:unmatched.map(l=>({id:l.id,name:l.name})),companies:companies.map(c=>({name:c.company_name,outlets:Number(c.outlets)})) };
 }
+
+export async function getRecapLocations(conn: Connection) {
+  const [rows] = await conn.execute<RowDataPacket[]>(
+    `SELECT l.id,l.name,l.is_active,l.brand_id actual_brand_id,oc.company_id actual_company_id,
+       r.outlet_key,r.outlet_name canonical_name,r.force_closed,b.id brand_id,c.id company_id
+     FROM locations l ${MATCH} ${OWNER}
+     LEFT JOIN outlet_companies oc ON oc.location_id=l.id ORDER BY l.id FOR SHARE`,[SOURCE]);
+  return rows;
+}
