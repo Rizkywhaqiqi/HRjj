@@ -32,7 +32,7 @@ export default async function AuditLogsPage({
   return (
     <div>
       <PageHeader
-        title="Riwayat aktivitas"
+        title="Riwayat Aktivitas"
         description="Login, pengelolaan akun dan hak akses, pembuatan surat, perubahan data, impor, ekspor, dan akses data sensitif. Filter, pencarian, dan navigasi tidak dicatat."
       />
       <Card>

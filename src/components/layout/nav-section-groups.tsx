@@ -1,9 +1,9 @@
 "use client";
-import { matchesNavigation } from "@/core/navigation";
+import { activeNavigationItem } from "@/core/navigation";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { NavSection } from "@/core/module-registry";
 import { NavIcon } from "@/components/ui/nav-icon";
@@ -21,10 +21,7 @@ export function NavSectionGroups({
 }) {
   const pathname = usePathname();
   const search = useSearchParams().toString();
-  const activeHref = sections
-    .flatMap((section) => section.items)
-    .filter((item) => matchesNavigation(item.href, pathname, search))
-    .sort((left, right) => right.href.length - left.href.length)[0]?.href;
+  const activeHref = activeNavigationItem(sections.flatMap(s=>s.items),pathname,search)?.href;
   const activeSection = sections.find((section) =>
     section.items.some((item) => item.href === activeHref),
   )?.label;
@@ -33,7 +30,7 @@ export function NavSectionGroups({
     <>
       {sections.map((section, index) => (
         <NavSectionGroup
-          key={`${section.label}-${pathname}-${activeHref ?? "none"}`}
+          key={`${section.label}-${section.label===activeSection?activeHref:"inactive"}`}
           section={section}
           sectionId={`${idPrefix}-${index}`}
           activeHref={activeHref}
@@ -61,24 +58,25 @@ function NavSectionGroup({
   onNavigate?: () => void;
   mobile: boolean;
 }) {
-  const [openOverride, setOpenOverride] = useState<boolean | null>(null);
-  const open = openOverride ?? isActiveSection;
+  const [openOverride,setOpenOverride]=useState<boolean|null>(null);
+  const open=openOverride??isActiveSection;
+  const direct=section.standalone || section.items.length===1;
 
   return (
     <section>
-      {section.standalone ? null : (
+      {direct ? null : (
         <button
           type="button"
           aria-label={section.label}
           title={`${open ? "Tutup" : "Buka"} menu ${section.label}`}
           aria-expanded={open}
           aria-controls={`${sectionId}-items`}
-          onClick={() => setOpenOverride(!open)}
+          onClick={()=>setOpenOverride(!open)}
           className={`flex w-full items-center gap-2 rounded-lg px-3 ${
             mobile ? "min-h-11 py-3" : "min-h-11 py-2"
           } text-left text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-brand-600 ${
             isActiveSection
-              ? "text-brand-700"
+              ? "bg-slate-100/80 text-brand-800"
               : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
           }`}
         >
@@ -92,9 +90,9 @@ function NavSectionGroup({
       )}
       <ul
         id={`${sectionId}-items`}
-        hidden={!section.standalone && !open}
+        hidden={!direct && !open}
         className={
-          section.standalone
+          direct
             ? "space-y-1"
             : "ml-3 mt-1 space-y-1 border-l border-slate-200 pl-2"
         }
@@ -112,12 +110,13 @@ function NavSectionGroup({
                   mobile ? "min-h-11 py-3" : "min-h-11 py-2"
                 } text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600 ${
                   isActive
-                    ? "bg-brand-600 text-white shadow-sm"
+                    ? "bg-brand-50 text-brand-900 ring-1 ring-inset ring-brand-200 shadow-sm"
                     : "text-slate-600 hover:bg-brand-50 hover:text-brand-700"
                 }`}
               >
                 <NavIcon name={item.icon} className="shrink-0" />
-                <span className="min-w-0 break-words">{item.label}</span>
+                <span className="min-w-0 flex-1 break-words leading-5">{item.label}</span>
+                <NavigationPending active={isActive} />
               </Link>
             </li>
           );
@@ -125,4 +124,9 @@ function NavSectionGroup({
       </ul>
     </section>
   );
+}
+
+function NavigationPending({active}:{active:boolean}) {
+ const {pending}=useLinkStatus();
+ return <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center">{pending ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none"/> : active ? <span className="h-1.5 w-1.5 rounded-full bg-brand-600"/> : null}</span>;
 }

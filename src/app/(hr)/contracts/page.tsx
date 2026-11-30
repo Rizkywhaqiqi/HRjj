@@ -74,7 +74,7 @@ export default async function ContractsPage({
   return (
     <div>
       <PageHeader
-        title="Kontrak kerja"
+        title="Kontrak & Pengingat"
         description="Pantau masa kontrak, catat perpanjangan, dan tindak lanjuti pengingat di dashboard."
       />
       <FlashAlerts {...readFlash(params)} />

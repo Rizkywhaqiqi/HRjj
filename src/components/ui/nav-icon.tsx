@@ -1,5 +1,6 @@
 import {
   BriefcaseBusiness,
+  FileText, Wallet, MapPin, BarChart3, ClipboardCheck,
   Building2,
   History,
   LayoutDashboard,
@@ -18,6 +19,7 @@ const ICONS: Record<NavIconName, LucideIcon> = {
   shield: ShieldCheck,
   toggle: ToggleLeft,
   history: History,
+  file: FileText, wallet: Wallet, map: MapPin, chart: BarChart3, check: ClipboardCheck,
 };
 
 export function NavIcon({

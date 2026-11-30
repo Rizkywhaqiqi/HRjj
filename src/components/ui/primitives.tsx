@@ -12,16 +12,16 @@ export const inputClass =
 export const labelClass = "text-sm font-medium text-slate-700";
 
 export const buttonPrimary =
-  "inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-900/10 transition-colors hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60";
 
 export const buttonSecondary =
-  "inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60";
 
 export const buttonDanger =
-  "inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 disabled:cursor-not-allowed disabled:opacity-60";
 
 export const buttonGhost =
-  "inline-flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-brand-700 transition hover:bg-brand-50";
+  "inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
 
 export function Card({
   children,
@@ -54,9 +54,9 @@ export function CardHeader({
   return (
     <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:px-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+        <h2 className="break-words text-base font-semibold leading-6 text-slate-900">{title}</h2>
         {description ? (
-          <p className="mt-1 text-sm text-slate-500">{description}</p>
+          <p className="mt-1 break-words text-sm leading-6 text-slate-500">{description}</p>
         ) : null}
       </div>
       {action ? (
@@ -147,9 +147,9 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div className="mb-6 flex min-w-0 flex-col gap-4 border-b border-slate-200/80 pb-5 md:flex-row md:items-start md:justify-between">
       <div className="min-w-0">
-        <h1 className="workspace-title break-words text-2xl font-semibold tracking-tight text-slate-900">
+        <h1 className="workspace-title break-words text-2xl font-semibold leading-tight tracking-tight sm:text-[1.75rem] text-slate-900">
           {title}
         </h1>
         {description ? (
@@ -159,7 +159,7 @@ export function PageHeader({
         ) : null}
       </div>
       {action ? (
-        <div className="flex w-full min-w-0 flex-wrap gap-2 sm:w-auto sm:shrink-0">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 md:w-auto md:max-w-[52%] md:justify-end">
           {action}
         </div>
       ) : null}

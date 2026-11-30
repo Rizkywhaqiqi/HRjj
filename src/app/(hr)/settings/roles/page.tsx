@@ -25,7 +25,7 @@ export default async function RolesPage({
   return (
     <div>
       <PageHeader
-        title="Peran & izin"
+        title="Peran & Izin"
         description="Kelola peran sistem dan izin akses aplikasi secara terpusat."
       />
       <FlashAlerts {...readFlash(params)} />
