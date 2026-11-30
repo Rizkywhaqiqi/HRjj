@@ -7,6 +7,8 @@ test("recap corrects existing wrong CV/brand, preserves prior mapping, is idempo
  assert.equal(process.env.CI,"true");assert.equal(process.env.DB_HOST,"127.0.0.1");
  const conn=await createConnection({host:"127.0.0.1",port:Number(process.env.DB_PORT??3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:process.env.DB_NAME});
  try {
+  // Reproduce Aiven's legacy/new-table collation mismatch, which a uniform fresh CI schema masks.
+  await conn.query("ALTER TABLE outlet_cv_recap CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
   await conn.beginTransaction();
   const [owners]=await conn.query<RowDataPacket[]>("SELECT c.id,c.name,c.brand_id,b.code FROM companies c JOIN brands b ON b.id=c.brand_id");
   const right=owners.find(c=>c.name==='CV Multi Rasa Sentosa')!;
@@ -29,5 +31,5 @@ test("recap corrects existing wrong CV/brand, preserves prior mapping, is idempo
   const [unchanged]=await conn.execute<RowDataPacket[]>("SELECT company_id FROM outlet_companies WHERE location_id=?",[unrelated.insertId]);assert.equal(unchanged[0].company_id,wrong.id);
   assert.equal((await reconcileOutletCv(conn)).changedLocations,0);
   const [after]=await conn.query<RowDataPacket[]>("SELECT COUNT(*) total FROM employees");assert.equal(after[0].total,before[0].total);
- } finally {await conn.rollback();await conn.end();}
+ } finally {await conn.rollback();await conn.query("ALTER TABLE outlet_cv_recap CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");await conn.end();}
 });
