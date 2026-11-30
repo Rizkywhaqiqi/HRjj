@@ -20,6 +20,7 @@ export async function importReferences(user: SessionUser) {
       id: l.id,
       name: l.name,
       parentId: l.brand_id,
+      companyId: l.company_id,
     })),
   };
 }

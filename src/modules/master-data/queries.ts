@@ -73,10 +73,12 @@ const cachedDivisionOptions = unstable_cache(
 const cachedLocationOptions = unstable_cache(
   async (): Promise<LocationRow[]> => {
     return queryRows<LocationRow>(
-      `SELECT l.id, l.brand_id, l.name, l.city, l.address, l.is_active,
+      `SELECT l.id, l.brand_id, l.name, l.city, l.address, l.is_active, oc.company_id, c.name AS company_name,
               b.name AS brand_name
        FROM locations l
        LEFT JOIN brands b ON b.id = l.brand_id
+       LEFT JOIN outlet_companies oc ON oc.location_id=l.id
+       LEFT JOIN companies c ON c.id=oc.company_id
        WHERE l.is_active = 1
        ORDER BY l.name`,
     );
@@ -160,10 +162,12 @@ export async function listLocations(user?: SessionUser, includeInactive = false)
   }
   const scope = user ? (user.scopeAll ? { clause: "1=1", params: [] as (string | number | null)[] } : user.brandIds.length === 0 ? { clause: "1=0", params: [] as (string | number | null)[] } : { clause: `(l.brand_id IS NULL OR l.brand_id IN (${user.brandIds.map(() => "?").join(", ")}))`, params: user.brandIds as (string | number | null)[] }) : { clause: "1=1", params: [] as (string | number | null)[] };
   return queryRows<LocationRow>(
-    `SELECT l.id, l.brand_id, l.name, l.city, l.address, l.is_active,
+    `SELECT l.id, l.brand_id, l.name, l.city, l.address, l.is_active, oc.company_id, c.name AS company_name,
             b.name AS brand_name
      FROM locations l
      LEFT JOIN brands b ON b.id = l.brand_id
+       LEFT JOIN outlet_companies oc ON oc.location_id=l.id
+       LEFT JOIN companies c ON c.id=oc.company_id
      WHERE ${includeInactive ? "" : "l.is_active = 1 AND "}${scope.clause}
      ORDER BY l.name`,
     scope.params,
@@ -212,8 +216,9 @@ export function companyUsageCount(id: number): Promise<number> {
   return scalarCount(
     `SELECT (SELECT COUNT(*) FROM employees WHERE company_id = ?)
           + (SELECT COUNT(*) FROM vacancies WHERE company_id = ?)
-          + (SELECT COUNT(*) FROM letters WHERE company_id = ?) AS total`,
-    [id, id, id],
+          + (SELECT COUNT(*) FROM letters WHERE company_id = ?)
+          + (SELECT COUNT(*) FROM outlet_companies WHERE company_id = ?) AS total`,
+    [id, id, id, id],
   );
 }
 
@@ -235,8 +240,9 @@ export function positionUsageCount(id: number): Promise<number> {
 export function locationUsageCount(id: number): Promise<number> {
   return scalarCount(
     `SELECT (SELECT COUNT(*) FROM employees WHERE location_id = ?)
-          + (SELECT COUNT(*) FROM vacancies WHERE location_id = ?) AS total`,
-    [id, id],
+          + (SELECT COUNT(*) FROM vacancies WHERE location_id = ?)
+          + (SELECT COUNT(*) FROM outlet_companies WHERE location_id = ?) AS total`,
+    [id, id, id],
   );
 }
 

@@ -137,6 +137,13 @@ async function parseRows(file: File, actor: SessionUser): Promise<ImportRow[]> {
         ],
       };
     }
+    const outlet = references.locations.find(l => l.id === Number(normalized.locationId));
+    if (outlet?.companyId) {
+      if (normalized.companyId && Number(normalized.companyId) !== outlet.companyId)
+        return { row: rowNumber, errors: ["CV tidak sesuai outlet."] };
+      normalized.companyId = outlet.companyId;
+      normalized.brandId ??= references.companies.find(c => c.id === outlet.companyId)?.parentId;
+    }
     const parsed = employeeImportSchema.safeParse(normalized);
     return parsed.success
       ? { row: rowNumber, data: parsed.data, errors: [] }

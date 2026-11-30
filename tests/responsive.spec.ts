@@ -320,3 +320,22 @@ test('filter changes preserve expanded navigation groups',async({page})=>{
  await expect(group).toHaveAttribute('aria-expanded','true');
  await expect(page.locator('aside').getByRole('button',{name:'Keuangan',exact:true})).toHaveAttribute('aria-expanded','true');
 });
+
+
+test("employee CV follows outlet and resets when brand changes on mobile", async ({page})=>{
+  await page.setViewportSize({width:360,height:800});
+  await page.goto('/responsive-check/outlets');
+  await page.getByLabel('Brand', {exact:true}).selectOption('1');
+  const outlet=page.getByLabel('Outlet', {exact:true});
+  await outlet.selectOption('1');
+  await expect(page.locator('input[readonly]')).toHaveValue('CV Multi');
+  await expect(page.locator('input[name="companyId"]')).toHaveValue('2');
+  await outlet.selectOption('2');
+  await expect(page.locator('input[readonly]')).toHaveValue('CV Natura');
+  await page.getByLabel('Brand', {exact:true}).selectOption('2');
+  await expect(outlet).toHaveValue('');
+  await expect(outlet.locator('option[value="1"]')).toHaveCount(0);
+  await outlet.selectOption('3');
+  await expect(page.locator('input[name="companyId"]')).toHaveValue('3');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
+});

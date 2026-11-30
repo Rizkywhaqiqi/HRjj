@@ -92,6 +92,19 @@ export async function insertEmployeeRecord(
   ktpPhotoPath: string | null,
   options: InsertEmployeeOptions = {},
 ): Promise<{ employeeId: number; employeeCode: string }> {
+  const [outlets] = await connection.execute<RowDataPacket[]>(
+    `SELECT l.brand_id, oc.company_id, c.brand_id company_brand_id, c.is_active company_active
+     FROM locations l LEFT JOIN outlet_companies oc ON oc.location_id=l.id
+     LEFT JOIN companies c ON c.id=oc.company_id
+     WHERE l.id=? AND l.is_active=1 FOR SHARE`, [data.locationId]);
+  const outlet = outlets[0];
+  if (!outlet) throw new Error("Outlet tidak aktif.");
+  if (outlet.company_id != null) {
+    if (!outlet.company_active || outlet.company_brand_id !== data.brandId ||
+        (data.companyId !== null && data.companyId !== outlet.company_id))
+      throw new Error("CV tidak sesuai pemetaan outlet. Muat ulang data master.");
+    data = { ...data, companyId: outlet.company_id };
+  }
   const employeeCode = await chooseEmployeeCode(connection, data.employeeCode);
   const [result] = await connection.execute<ResultSetHeader>(
     `INSERT INTO employees
