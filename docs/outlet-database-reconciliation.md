@@ -9,3 +9,5 @@ JOJO × JLY Suwignyo mengikuti JLY, CV Rasa Manis Nusantara, sesuai konfirmasi p
 `outlet_cv_reconciliation` menyimpan brand/CV/status aktif sebelum dan sesudah koreksi per lokasi dan versi acuan. Pengulangan versi yang sama tidak menghilangkan nilai sebelum koreksi pertama. Verifikasi menuntut seluruh 35 acuan tercakup dan tidak ada hubungan CV/brand yang bertentangan. Log build mencetak jumlah lokasi diperiksa, dikoreksi, serta jumlah acuan per CV, tanpa data pribadi karyawan.
 
 Tabel employees, riwayat penempatan, kontrak, gaji dan snapshot surat tidak diperbarui. Perubahan ini memperbaiki master tempat kerja. Isi CV yang tersimpan pada profil karyawan lama tidak ditimpa oleh rekonsiliasi ini.
+
+Pencocokan antar tabel menggunakan konversi utf8mb4 dan collation utf8mb4_unicode_ci secara eksplisit. Ini menangani perbedaan collation tabel lama production dengan tabel acuan baru tanpa mengubah collation tabel aplikasi. Tes integrasi mereproduksi tabel acuan 0900_ai_ci berdampingan dengan master unicode_ci.
