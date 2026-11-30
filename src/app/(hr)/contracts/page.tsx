@@ -1,3 +1,5 @@
+import { canViewContractSalary } from "@/modules/contracts/access";
+import { EmptyState } from "@/components/ui/primitives";
 import { SubmitButton } from "@/components/ui/form";
 import { Pagination, parsePage } from "@/components/shared/pagination";
 import { countContracts } from "@/modules/contracts/queries";
@@ -42,13 +44,13 @@ export default async function ContractsPage({
   await requireFeatureEnabled("contracts");
   const params = await searchParams;
   const page = parsePage(params.page);
-  const total = await countContracts(actor);
   const rawEmployeeId = firstParam(params.employeeId);
   const parsedEmployeeId = Number(rawEmployeeId);
   const selectedEmployeeId =
     Number.isSafeInteger(parsedEmployeeId) && parsedEmployeeId > 0
       ? parsedEmployeeId
       : null;
+  const total = await countContracts(actor, selectedEmployeeId);
   const [
     contracts,
     contractTypes,
@@ -56,26 +58,38 @@ export default async function ContractsPage({
     selectedEmployee,
     employeeOptions,
   ] = await Promise.all([
-    listContracts(actor, page, 25),
+    listContracts(actor, page, 25, selectedEmployeeId),
     listContractTypes(),
     listExitReasons(),
     selectedEmployeeId
       ? getContractEmployeeContext(actor, selectedEmployeeId)
       : Promise.resolve(null),
-    listLetterEmployees(actor),
+    listLetterEmployees(actor).then((items) =>
+      items.filter((item) => item.is_active),
+    ),
   ]);
   const canCreate = hasPermission(actor, PERMISSIONS.contractCreate);
   const canDecide = hasPermission(actor, PERMISSIONS.contractDecide);
   const canViewLetter =
     hasPermission(actor, PERMISSIONS.letterView) &&
     (await isFeatureEnabled("letters"));
+  const canSalary = canViewContractSalary(actor.permissions);
   const canCreateLetter =
-    canViewLetter && hasPermission(actor, PERMISSIONS.letterCreate);
+    canViewLetter &&
+    canSalary &&
+    hasPermission(actor, PERMISSIONS.letterCreate);
   return (
     <div>
       <PageHeader
         title="Kontrak & Pengingat"
-        description="Pantau masa kontrak, catat perpanjangan, dan tindak lanjuti pengingat di dashboard."
+        description="Catat kontrak yang sudah ada, atau buat surat kontrak baru. Perpanjangan melalui surat memperbarui kontrak dan pengingat secara otomatis."
+        action={
+          selectedEmployeeId ? (
+            <Link href="/contracts" className={buttonSecondary}>
+              Semua kontrak
+            </Link>
+          ) : undefined
+        }
       />
       <FlashAlerts {...readFlash(params)} />
       {canCreate ? (
@@ -94,11 +108,12 @@ export default async function ContractsPage({
           <Card className="mb-5">
             <CardBody>
               <p className="text-sm text-amber-800">
-                CV karyawan belum ditentukan. Pilih CV melalui edit profil
-                sebelum membuat kontrak.
+                CV karyawan belum ditentukan. Periksa outlet melalui Mutasi
+                penempatan pada detail karyawan. CV mengikuti outlet yang
+                dipilih.
               </p>
               <Link
-                href={`/employees/${selectedEmployee.id}?mode=edit`}
+                href={`/employees/${selectedEmployee.id}`}
                 className={`${buttonSecondary} mt-3`}
               >
                 Lengkapi profil karyawan
@@ -108,11 +123,11 @@ export default async function ContractsPage({
         ) : (
           <Card className="mb-5">
             <CardHeader
-              title="Tambah kontrak"
+              title="Catat kontrak yang sudah ada"
               description={
                 selectedEmployee
-                  ? "Data kontrak akan disimpan, lalu Anda dapat menyiapkan surat kontraknya."
-                  : undefined
+                  ? "Data kontrak akan disimpan. Surat dan riwayat tersedia sesuai hak akses; gaji keuangan tidak berubah otomatis."
+                  : "Untuk membuat dokumen baru, gunakan Surat & Riwayat. Pencatatan di sini tidak membuat PDF atau mengubah gaji keuangan."
               }
             />
             <CardBody>
@@ -127,7 +142,9 @@ export default async function ContractsPage({
                       type="hidden"
                       value={selectedEmployee.id}
                     />
-                    <input name="continueToLetter" type="hidden" value="1" />
+                    {canCreateLetter ? (
+                      <input name="continueToLetter" type="hidden" value="1" />
+                    ) : null}
                     <div className="rounded-xl bg-slate-50 px-3 py-2 text-sm sm:col-span-2 2xl:col-span-5">
                       <p className="font-semibold text-slate-900">
                         {selectedEmployee.full_name} ·{" "}
@@ -152,6 +169,7 @@ export default async function ContractsPage({
                   </label>
                 )}
                 <select
+                  aria-label="Jenis kontrak"
                   name="contractTypeId"
                   required
                   defaultValue={
@@ -160,7 +178,7 @@ export default async function ContractsPage({
                           (item) =>
                             item.default_months === 2 && !item.is_permanent,
                         )?.id
-                      : undefined
+                      : "Untuk membuat dokumen baru, gunakan Surat & Riwayat. Pencatatan di sini tidak membuat PDF atau mengubah gaji keuangan."
                   }
                   className={inputClass}
                 >
@@ -184,21 +202,23 @@ export default async function ContractsPage({
                   Tanggal akhir
                   <input name="endDate" type="date" className={inputClass} />
                 </label>
-                <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-                  Gaji pokok (Rp)
-                  <input
-                    name="baseSalary"
-                    type="number"
-                    min="0"
-                    placeholder="Gaji pokok"
-                    className={inputClass}
-                  />
-                </label>
+                {canSalary ? (
+                  <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+                    Gaji pokok dalam kontrak (Rp)
+                    <input
+                      name="baseSalary"
+                      type="number"
+                      min="0"
+                      placeholder="Opsional, sesuai kontrak"
+                      className={inputClass}
+                    />
+                  </label>
+                ) : null}
                 <SubmitButton
                   unstyled
                   className={`${buttonPrimary} sm:col-span-2 2xl:col-span-5`}
                 >
-                  {selectedEmployee
+                  {selectedEmployee && canCreateLetter
                     ? "Simpan kontrak & lanjut ke surat"
                     : "Simpan kontrak"}
                 </SubmitButton>
@@ -308,7 +328,12 @@ export default async function ContractsPage({
                       <Badge
                         tone={item.status === "RUNNING" ? "success" : "neutral"}
                       >
-                        {item.status}
+                        {{
+                          RUNNING: "Tercatat",
+                          EXTENDED: "Diperpanjang",
+                          MADE_PERMANENT: "Dilanjutkan menjadi tetap",
+                          NOT_EXTENDED: "Tidak diperpanjang",
+                        }[item.status] ?? item.status}
                       </Badge>
                     </td>
                     <td role="cell" className="px-3 py-3">
@@ -420,6 +445,12 @@ export default async function ContractsPage({
               </tbody>
             </table>
           </div>
+          {!contracts.length ? (
+            <EmptyState
+              title="Belum ada kontrak pada pilihan ini"
+              description="Catat kontrak yang sudah ada atau buat surat kontrak baru dari Surat & Riwayat."
+            />
+          ) : null}
           <Pagination
             page={page}
             pageSize={25}

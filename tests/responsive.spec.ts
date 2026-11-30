@@ -418,5 +418,6 @@ test('capture workspace navigation and page hierarchy for visual review',async({
  await page.setViewportSize({width:390,height:844});await page.goto('/responsive-check/employees');
  await page.screenshot({path:'test-results/employees-page-mobile.png',fullPage:true});
  await page.getByRole('button',{name:'Buka menu navigasi'}).click();
+ await page.locator('dialog[open]').evaluate(async (dialog) => { await Promise.all(dialog.getAnimations().map((animation) => animation.finished)); });
  await page.screenshot({path:'test-results/workspace-mobile-menu.png'});
 });

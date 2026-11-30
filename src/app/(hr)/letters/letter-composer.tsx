@@ -18,6 +18,7 @@ interface EmployeeOption {
 }
 export default function LetterComposer({
   employees,
+  allowContract = true,
   employeeId,
   contractId,
   previousContractId,
@@ -30,6 +31,7 @@ export default function LetterComposer({
   action,
 }: {
   employees: EmployeeOption[];
+  allowContract?: boolean;
   employeeId: number;
   contractId: number;
   previousContractId: number;
@@ -98,17 +100,23 @@ export default function LetterComposer({
           <select
             id="type"
             name="type"
+            disabled={Boolean(contractId || previousContractId)}
             value={kind}
             onChange={(e) => setKind(e.target.value as LetterType)}
             className={inputClass}
           >
-            {Object.entries(LETTER_LABELS).map(([v, t]) => (
-              <option value={v} key={v}>
-                {t}
-              </option>
-            ))}
+            {Object.entries(LETTER_LABELS)
+              .filter(([value]) => allowContract || value !== "CONTRACT")
+              .map(([v, t]) => (
+                <option value={v} key={v}>
+                  {t}
+                </option>
+              ))}
           </select>,
         )}
+        {contractId || previousContractId ? (
+          <input name="type" type="hidden" value="CONTRACT" />
+        ) : null}
         {contractId || previousContractId ? (
           <input name="employeeId" type="hidden" value={employeeId} />
         ) : null}
@@ -285,10 +293,14 @@ export default function LetterComposer({
         <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-800">
           {previousContractId
             ? "Surat ini membuat kontrak berikutnya dan menyelesaikan pengingat kontrak lama setelah berhasil disimpan. "
-            : "Surat kontrak terhubung ke pencatatan kontrak. "}
+            : contractId
+              ? "Surat ini melengkapi kontrak yang sudah dicatat. "
+              : "Surat ini otomatis mencatat kontrak baru. Jangan catat kontrak yang sama lagi di menu Kontrak & Pengingat. "}
           Kontrak berjangka otomatis muncul di pengingat dashboard mulai H-30,
           H-7, dan setelah jatuh tempo. Kontrak tetap tidak memiliki pengingat
-          tanggal akhir.
+          tanggal akhir. Gaji dalam surat adalah isi kontrak; perubahan gaji
+          untuk keuangan tetap melalui pengajuan dan persetujuan di menu
+          Keuangan.
         </p>
       ) : null}
       <p className="text-xs text-slate-500">

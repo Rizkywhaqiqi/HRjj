@@ -135,3 +135,29 @@ test("renewal composer submits the predecessor and requires an end date for the 
   assert.match(html, /name="contractTypeId"/);
   assert.match(html, /H-30/);
 });
+
+test("contract salary access is separate from contract administration", async () => {
+  const { canViewContractSalary } = await import("../src/modules/contracts/access");
+  assert.equal(canViewContractSalary(["contract.create", "contract.decide"]), false);
+  assert.equal(canViewContractSalary(["employee.view_private_fields"]), false);
+  assert.equal(canViewContractSalary(["finance.view"]), true);
+  assert.equal(canViewContractSalary(["employee.view_sensitive"]), true);
+});
+
+test("letter composer hides unavailable contract creation and keeps linked renewal type locked", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { default: Composer } = await import("../src/app/(hr)/letters/letter-composer");
+  const props = {
+    employees: [{ id: 1, full_name: "Dummy", employee_code: "EMP-1" }],
+    employeeId: 1, contractId: 0, previousContractId: 0,
+    contractTypes: [], type: "SKK" as const, date: "2026-11-30",
+    signatory: "HR", action: async () => {},
+  };
+  const ordinary = renderToStaticMarkup(createElement(Composer, { ...props, allowContract: false }));
+  assert.doesNotMatch(ordinary, /<option value="CONTRACT"/);
+  assert.match(ordinary, /<option value="NDA"/);
+  const renewal = renderToStaticMarkup(createElement(Composer, { ...props, type: "CONTRACT", previousContractId: 9 }));
+  assert.match(renewal, /<select(?=[^>]*name="type")(?=[^>]*disabled="")[^>]*>/);
+  assert.match(renewal, /<input(?=[^>]*name="type")(?=[^>]*type="hidden")(?=[^>]*value="CONTRACT")[^>]*>/);
+});

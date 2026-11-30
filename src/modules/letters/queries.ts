@@ -43,11 +43,12 @@ export interface LetterEmployeeOption extends RowDataPacket {
   id: number;
   full_name: string;
   employee_code: string;
+  is_active: 0 | 1;
 }
 export async function listLetterEmployees(user: SessionUser) {
   const s = directBrandScope(user, "e.brand_id");
   return queryRows<LetterEmployeeOption>(
-    `SELECT e.id,e.full_name,e.employee_code FROM employees e WHERE ${s.clause} ORDER BY e.full_name`,
+    `SELECT e.id,e.full_name,e.employee_code,e.is_active FROM employees e WHERE ${s.clause} ORDER BY e.full_name`,
     s.params,
   );
 }
@@ -64,7 +65,11 @@ export async function getLetterContractDefaults(
   contractId: number,
   renewal = false,
 ) {
-  if (!user.permissions.includes(PERMISSIONS.employeeViewSensitive) && !user.permissions.includes(PERMISSIONS.financeView)) return null;
+  if (
+    !user.permissions.includes(PERMISSIONS.employeeViewSensitive) &&
+    !user.permissions.includes(PERMISSIONS.financeView)
+  )
+    return null;
   const s = directBrandScope(user, "e.brand_id");
   return (
     (

@@ -1,5 +1,6 @@
 "use server";
 
+import { canViewContractSalary } from "./access";
 import { nextContractDate } from "./date";
 import { assertNoContractOverlap } from "./overlap";
 import { contractExitDate } from "./policy";
@@ -55,6 +56,11 @@ export async function createContractAction(formData: FormData): Promise<void> {
   );
   if (!parsed.success) fail(firstIssueMessage(parsed.error), employeePath);
   const data = parsed.data;
+  if (data.baseSalary !== null && !canViewContractSalary(actor.permissions))
+    fail(
+      "Nominal kontrak memerlukan izin data sensitif atau keuangan.",
+      employeePath,
+    );
   if (data.endDate && data.endDate < data.startDate)
     fail(
       "Tanggal akhir kontrak tidak boleh sebelum tanggal mulai.",
@@ -70,7 +76,7 @@ export async function createContractAction(formData: FormData): Promise<void> {
   assertBrandAccess(actor, employee.brand_id);
   if (employee.company_id === null)
     fail(
-      "Pilih CV pada profil karyawan sebelum membuat kontrak.",
+      "Periksa outlet melalui Mutasi penempatan pada detail karyawan. CV mengikuti outlet.",
       employeePath,
     );
   const contractType = (
@@ -175,7 +181,7 @@ export async function decideContractAction(formData: FormData): Promise<void> {
         [employeeRefs[0].employee_id],
       );
       const [rows] = await connection.execute<RowDataPacket[]>(
-        `SELECT ct.id, ct.employee_id, DATE_FORMAT(ct.end_date, '%Y-%m-%d') AS end_date, ct.base_salary, e.is_active, c.brand_id FROM contracts ct INNER JOIN employees e ON e.id = ct.employee_id INNER JOIN companies c ON c.id = e.company_id WHERE ct.id = ? AND ct.status = 'RUNNING' FOR UPDATE`,
+        `SELECT ct.id, ct.employee_id, DATE_FORMAT(ct.end_date, '%Y-%m-%d') AS end_date, ct.base_salary, e.is_active, e.brand_id FROM contracts ct INNER JOIN employees e ON e.id = ct.employee_id INNER JOIN companies c ON c.id = e.company_id WHERE ct.id = ? AND ct.status = 'RUNNING' FOR UPDATE`,
         [data.contractId],
       );
       const contract = rows[0] as
@@ -284,7 +290,10 @@ export async function decideContractAction(formData: FormData): Promise<void> {
           "UPDATE employees SET is_active = FALSE, exit_date = ?, exit_reason_id = ? WHERE id = ?",
           [exitDate, data.exitReasonId, contract.employee_id],
         );
-        await connection.execute("DELETE FROM employee_verifications WHERE employee_id=?", [contract.employee_id]);
+        await connection.execute(
+          "DELETE FROM employee_verifications WHERE employee_id=?",
+          [contract.employee_id],
+        );
       }
       return null;
     });
