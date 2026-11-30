@@ -1,6 +1,8 @@
+import { canViewContractSalary } from "@/modules/contracts/access";
 import Link from "next/link";
 import {
   hasPermission,
+  isFeatureEnabled,
   requireFeatureEnabled,
   requirePermission,
 } from "@/core/rbac/guard";
@@ -49,12 +51,19 @@ export default async function LettersPage({
   const rawType = firstParam(params.type) ?? "SKK";
   const type = (rawType in LETTER_LABELS ? rawType : "SKK") as LetterType;
   const canCreate = hasPermission(actor, PERMISSIONS.letterCreate);
+  const canContract =
+    canViewContractSalary(actor.permissions) &&
+    (await isFeatureEnabled("contracts")) &&
+    (!renewal || hasPermission(actor, PERMISSIONS.contractDecide)) &&
+    (contractId && !renewal
+      ? true
+      : hasPermission(actor, PERMISSIONS.contractCreate));
   const [letters, employees] = await Promise.all([
     listLetters(actor, employeeId > 0 ? employeeId : null),
     canCreate ? listLetterEmployees(actor) : Promise.resolve([]),
   ]);
   const contractDefaults =
-    canCreate && contractId && employeeId
+    canCreate && canContract && contractId && employeeId
       ? await getLetterContractDefaults(actor, employeeId, contractId, renewal)
       : null;
   const contractTypes = canCreate ? await listContractTypes() : [];
@@ -78,13 +87,20 @@ export default async function LettersPage({
             description="1. Pilih karyawan dan jenis surat · 2. Lengkapi isi · 3. Periksa dan simpan"
           />
           <CardBody>
-            {invalidContract ? (
+            {type === "CONTRACT" && !canContract ? (
+              <p role="alert" className="text-sm text-amber-800">
+                Pembuatan surat kontrak memerlukan akses kontrak dan data gaji
+                yang sesuai. Pilih jenis surat lain melalui halaman Surat &
+                Riwayat.
+              </p>
+            ) : invalidContract ? (
               <p role="alert" className="text-sm text-rose-700">
                 Kontrak tidak ditemukan, sudah diproses, atau sudah memiliki
                 surat. Buka riwayat untuk mengunduh surat yang ada.
               </p>
             ) : (
               <LetterComposer
+                allowContract={canContract}
                 employees={employees.map((e) => ({
                   id: e.id,
                   full_name: e.full_name,

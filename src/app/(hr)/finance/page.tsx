@@ -112,7 +112,7 @@ export default async function FinancePage({
     <div className="finance-workspace space-y-5">
       <PageHeader
         title="Data Gaji Karyawan"
-        description="Pilih karyawan untuk melihat profil gaji atau mengajukan perubahan."
+        description="Periksa CV, brand, verifikasi, dan gaji berdasarkan tanggal berlaku. Perubahan gaji melalui pengajuan dan persetujuan; halaman ini bukan rekap pembayaran payroll bulanan."
         action={
           <div className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700">
             <CalendarDays size={16} aria-hidden="true" />
@@ -303,7 +303,9 @@ export default async function FinancePage({
                           href={`/finance/employees/${e.id}`}
                         >
                           {e.full_name}
-                          <span className="mt-1 block text-xs font-medium text-brand-700">Lihat profil gaji</span>
+                          <span className="mt-1 block text-xs font-medium text-brand-700">
+                            Lihat profil gaji
+                          </span>
                         </Link>
                         <p className="text-xs text-slate-500">
                           {e.employee_code} ·{" "}
@@ -352,7 +354,8 @@ export default async function FinancePage({
                         )}
                         {e.future_date && (
                           <p className="text-xs">
-                            Terjadwal {formatDate(e.future_date)}: {money(e.future_amount)}
+                            Terjadwal {formatDate(e.future_date)}:{" "}
+                            {money(e.future_amount)}
                           </p>
                         )}
                         {!e.pending && !e.changed && !e.future_date

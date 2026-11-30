@@ -1,3 +1,4 @@
+import { canViewContractSalary } from "@/modules/contracts/access";
 import FinanceOverview from "./finance-overview";
 import {
   canViewFinanceDirectory,
@@ -65,6 +66,7 @@ export default async function Dashboard({
     hasPermission(actor, PERMISSIONS.contractView) &&
     (await isFeatureEnabled("contracts"));
   const canRenew =
+    canViewContractSalary(actor.permissions) &&
     hasPermission(actor, PERMISSIONS.contractCreate) &&
     hasPermission(actor, PERMISSIONS.contractDecide) &&
     hasPermission(actor, PERMISSIONS.letterCreate) &&
@@ -124,7 +126,9 @@ export default async function Dashboard({
           </Card>
         ))}
       </div>
-      {canFinance && hasPermission(actor, PERMISSIONS.financeView) ? <FinanceOverview actor={actor} /> : null}
+      {canFinance && hasPermission(actor, PERMISSIONS.financeView) ? (
+        <FinanceOverview actor={actor} />
+      ) : null}
       {finance ? (
         <FinanceDirectory
           result={finance[0]}
@@ -156,12 +160,18 @@ export default async function Dashboard({
                       className="flex flex-wrap items-center justify-between gap-3 py-3"
                     >
                       <div>
-                        <Link
-                          href={`/employees/${r.employee_id}`}
-                          className="font-semibold text-slate-900 hover:underline"
-                        >
-                          {r.full_name}
-                        </Link>
+                        {hasPermission(actor, PERMISSIONS.employeeView) ? (
+                          <Link
+                            href={`/employees/${r.employee_id}`}
+                            className="font-semibold text-slate-900 hover:underline"
+                          >
+                            {r.full_name}
+                          </Link>
+                        ) : (
+                          <p className="font-semibold text-slate-900">
+                            {r.full_name}
+                          </p>
+                        )}
                         <p className="text-sm text-slate-500">
                           Berakhir {formatDate(r.end_date)}
                         </p>

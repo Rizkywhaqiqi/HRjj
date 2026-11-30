@@ -21,7 +21,15 @@ export async function createLetterAction(formData: FormData): Promise<void> {
     redirectWithMessage("/letters", "error", firstIssueMessage(parsed.error));
   const d = parsed.data;
   if (d.type === "CONTRACT") {
-    if (!actor.permissions.includes(PERMISSIONS.employeeViewSensitive) && !actor.permissions.includes(PERMISSIONS.financeView)) redirectWithMessage("/letters", "error", "Surat kontrak memerlukan izin melihat data sensitif atau keuangan.");
+    if (
+      !actor.permissions.includes(PERMISSIONS.employeeViewSensitive) &&
+      !actor.permissions.includes(PERMISSIONS.financeView)
+    )
+      redirectWithMessage(
+        "/letters",
+        "error",
+        "Surat kontrak memerlukan izin melihat data sensitif atau keuangan.",
+      );
     await requireFeatureEnabled("contracts");
     if (!d.contractId) await requirePermission(PERMISSIONS.contractCreate);
     if (d.previousContractId)
@@ -41,6 +49,10 @@ export async function createLetterAction(formData: FormData): Promise<void> {
         throw new Error("Karyawan tidak ditemukan atau di luar akses Anda.");
       if (!e.company_id)
         throw new Error("Lengkapi perusahaan karyawan sebelum membuat surat.");
+      if (d.type === "CONTRACT" && !e.is_active)
+        throw new Error(
+          "Surat kontrak hanya dapat dibuat untuk karyawan aktif.",
+        );
       if (d.type === "STILL_WORKING" && !e.is_active)
         throw new Error("Surat masih bekerja hanya untuk karyawan aktif.");
       if (
