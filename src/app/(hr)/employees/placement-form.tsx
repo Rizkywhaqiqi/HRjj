@@ -47,6 +47,26 @@ export default function PlacementForm({
         </select>
       </label>
       <label className="grid gap-1 text-sm">
+        Outlet
+        <select
+          required
+          name="locationId"
+          className={inputClass}
+          value={location}
+          onChange={(e) => { setLocation(e.target.value); setCompany(""); }}
+          disabled={!brand}
+        >
+          <option value="">Pilih outlet</option>
+          {locations
+            .filter((l) => l.brand_id === null || String(l.brand_id) === brand)
+            .map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+        </select>
+      </label>
+      <label className="grid gap-1 text-sm">
         CV tujuan
         {mappedCompany ? <>
           <input type="hidden" name="companyId" value={mappedCompany} />
@@ -69,26 +89,7 @@ export default function PlacementForm({
           ))}
         </select>
       </label>
-      <label className="grid gap-1 text-sm">
-        Outlet
-        <select
-          required
-          name="locationId"
-          className={inputClass}
-          value={location}
-          onChange={(e) => { setLocation(e.target.value); setCompany(""); }}
-          disabled={!brand}
-        >
-          <option value="">Pilih outlet</option>
-          {locations
-            .filter((l) => l.brand_id === null || String(l.brand_id) === brand)
-            .map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-        </select>
-      </label>
+
       <label className="grid gap-1 text-sm">
         Tanggal berlaku
         <input

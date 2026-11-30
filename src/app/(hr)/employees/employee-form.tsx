@@ -198,6 +198,7 @@ export default function EmployeeForm({
           <FormField label="Brand" required>
             <select
               required
+              aria-label="Brand"
               value={brandId}
               onChange={(event) => {
                 setBrandId(event.target.value);
@@ -215,7 +216,7 @@ export default function EmployeeForm({
             </select>
           </FormField>
           <FormField label="Outlet" required>
-            <select name="locationId" required disabled={!brandId} value={locationId} className={inputClass}
+            <select aria-label="Outlet" name="locationId" required disabled={!brandId} value={locationId} className={inputClass}
               onChange={e => { const l=locations.find(l=>String(l.id)===e.target.value); setLocationId(e.target.value); setCompanyId(l?.company_id ? String(l.company_id) : ""); }}>
               <option value="">Pilih outlet</option>
               {locations.filter(l=>l.brand_id == null || String(l.brand_id)===brandId).map(l=><option key={l.id} value={l.id}>{l.name}</option>)}
