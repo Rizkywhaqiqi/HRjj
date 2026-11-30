@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { reconcileOutletCv } from "./reconcile-outlet-cv";
 import { readFile } from "node:fs/promises";
 import bcrypt from "bcryptjs";
 import type { RowDataPacket } from "mysql2/promise";
@@ -295,6 +296,7 @@ async function seedMasterData(): Promise<void> {
         if (statement.trim()) await connection.query(statement);
       }
     }
+    await reconcileOutletCv(connection);
     const divisionIds = new Map<string, number>();
     for (const divisionName of Object.keys(positionsByDivision)) {
       await connection.execute(

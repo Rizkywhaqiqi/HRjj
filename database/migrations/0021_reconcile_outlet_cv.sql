@@ -1,0 +1,61 @@
+-- Authoritative database reconciliation requested against REKAPAN CV on 2026-11-30.
+-- No employee, payroll, contract or letter history updates.
+CREATE TABLE IF NOT EXISTS outlet_cv_recap (
+ source_version VARCHAR(40) NOT NULL,
+ outlet_key VARCHAR(150) NOT NULL,
+ outlet_name VARCHAR(150) NOT NULL,
+ brand_code VARCHAR(30) NOT NULL,
+ company_name VARCHAR(150) NOT NULL,
+ force_closed BOOLEAN NOT NULL DEFAULT FALSE,
+ PRIMARY KEY(source_version,outlet_key)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS outlet_cv_reconciliation (
+ source_version VARCHAR(40) NOT NULL,
+ location_id INT NOT NULL,
+ location_name VARCHAR(150) NOT NULL,
+ old_brand_id INT NULL,
+ old_company_id INT NULL,
+ old_is_active BOOLEAN NOT NULL,
+ new_brand_id INT NOT NULL,
+ new_company_id INT NOT NULL,
+ new_is_active BOOLEAN NOT NULL,
+ corrected_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(source_version,location_id)
+) ENGINE=InnoDB;
+INSERT INTO outlet_cv_recap(source_version,outlet_key,outlet_name,brand_code,company_name,force_closed) VALUES
+('recap-20261130','JOJOCITRAGARDENANEKA','JOJO CITRA GARDEN ANEKA','JOJO','CV Jojo Natura Sentosa',0),
+('recap-20261130','JOJODAILYBARSINGKAWANG','JOJO DAILY BAR SINGKAWANG','JOJO','CV Jojo Natura Sentosa',0),
+('recap-20261130','JOJOGAIAMALL','JOJO GAIA MALL','JOJO','CV Jojo Natura Sentosa',0),
+('recap-20261130','JOJOMERDEKA','JOJO MERDEKA','JOJO','CV Jojo Natura Sentosa',0),
+('recap-20261130','JOJONIAGASINGKAWANG','JOJO NIAGA SINGKAWANG','JOJO','CV Jojo Natura Sentosa',0),
+('recap-20261130','JOJOPODOMORO','JOJO PODOMORO','JOJO','CV Jojo Natura Sentosa',0),
+('recap-20261130','JOJOPURNAMA','JOJO PURNAMA','JOJO','CV Jojo Natura Sentosa',0),
+('recap-20261130','JOJOSUNGAIPINYUH','JOJO SUNGAI PINYUH','JOJO','CV Jojo Natura Sentosa',0),
+('recap-20261130','JOJOSUPRAPTO','JOJO SUPRAPTO','JOJO','CV Jojo Natura Sentosa',0),
+('recap-20261130','JOJOAYANI','JOJO AYANI','JOJO','CV Multi Rasa Sentosa',0),
+('recap-20261130','JOJODRWAHIDIN','JOJO DR WAHIDIN','JOJO','CV Multi Rasa Sentosa',0),
+('recap-20261130','JOJOKSTUBUN','JOJO KS TUBUN','JOJO','CV Multi Rasa Sentosa',0),
+('recap-20261130','JOJOMEGAMALL','JOJO MEGA MALL','JOJO','CV Multi Rasa Sentosa',0),
+('recap-20261130','JOJOSERDAM1','JOJO SERDAM 1','JOJO','CV Multi Rasa Sentosa',0),
+('recap-20261130','JOJOSERDAM2','JOJO SERDAM 2','JOJO','CV Multi Rasa Sentosa',0),
+('recap-20261130','JOJOSIANTAN','JOJO SIANTAN','JOJO','CV Multi Rasa Sentosa',0),
+('recap-20261130','JOJOTANRAY','JOJO TANRAY','JOJO','CV Multi Rasa Sentosa',0),
+('recap-20261130','JOJOEVENT','JOJO EVENT','JOJO','CV Multi Rasa Sentosa',0),
+('recap-20261130','GUULAKCITRAGARDENANEKA','GUULAK CITRA GARDEN ANEKA','GUULAK','CV Hanara Boga Kuliner',0),
+('recap-20261130','GUULAKGAIAMALL','GUULAK GAIA MALL','GUULAK','CV Hanara Boga Kuliner',0),
+('recap-20261130','GUULAKMEGAMALL','GUULAK MEGA MALL','GUULAK','CV Hanara Boga Kuliner',0),
+('recap-20261130','GUULAKMERDEKA','GUULAK MERDEKA','GUULAK','CV Hanara Boga Kuliner',0),
+('recap-20261130','GUULAKPANCASILA','GUULAK PANCASILA','GUULAK','CV Hanara Boga Kuliner',0),
+('recap-20261130','GUULAKSETIABUDI','GUULAK SETIA BUDI','GUULAK','CV Hanara Boga Kuliner',0),
+('recap-20261130','JLYDARANANTE','JLY DARANANTE','JLY','CV Rasa Manis Nusantara',0),
+('recap-20261130','JLYGAIAMALL','JLY GAIA MALL','JLY','CV Rasa Manis Nusantara',0),
+('recap-20261130','JLYMEGAMALL','JLY MEGA MALL','JLY','CV Rasa Manis Nusantara',1),
+('recap-20261130','JLYMERDEKA','JLY MERDEKA','JLY','CV Rasa Manis Nusantara',0),
+('recap-20261130','JLYSERDAM','JLY SERDAM','JLY','CV Rasa Manis Nusantara',0),
+('recap-20261130','ANABALIKPAPAN','ANA SALT BREAD BALIKPAPAN','ANA','CV Ana Bakery Indonesia',0),
+('recap-20261130','ANAGADINGSERPONG','ANA SALT BREAD GADING SERPONG','ANA','CV Ana Bakery Indonesia',0),
+('recap-20261130','ANAGREENLAKE','ANA SALT BREAD GREEN LAKE','ANA','CV Ana Bakery Indonesia',0),
+('recap-20261130','ANAJUANDA','ANA SALT BREAD JUANDA','ANA','CV Ana Bakery Indonesia',0),
+('recap-20261130','ANAPURNAMA','ANA SALT BREAD PURNAMA','ANA','CV Ana Bakery Indonesia',0),
+('recap-20261130','JOJOXJLYSUWIGNYO','JOJO X JLY SUWIGNYO','JLY','CV Rasa Manis Nusantara',0)
+ON DUPLICATE KEY UPDATE outlet_name=VALUES(outlet_name),brand_code=VALUES(brand_code),company_name=VALUES(company_name),force_closed=VALUES(force_closed);

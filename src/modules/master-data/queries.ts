@@ -83,7 +83,7 @@ const cachedLocationOptions = unstable_cache(
        ORDER BY l.name`,
     );
   },
-  ["master-data-location-options"],
+  ["master-data-location-options-reconciled-20261130"],
   { revalidate: 60, tags: ["master-data"] },
 );
 

@@ -80,7 +80,7 @@ jobs:
         run: npm run db:seed
 
       - name: Contract transaction regression test
-        run: HR_RUN_DB_INTEGRATION=1 node --import tsx --test tests/*.integration.ts
+        run: HR_RUN_DB_INTEGRATION=1 node --import tsx --test --test-concurrency=1 tests/*.integration.ts
 
       - name: Install browser for responsive checks
         run: npx playwright install --with-deps chromium
