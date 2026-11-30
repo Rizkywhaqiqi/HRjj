@@ -1,5 +1,6 @@
 // Backward-compatible schema rollout, only after a successful production build.
 // Preview builds must never write to the shared production database.
+import { reconcileOutletCv } from "../database/reconcile-outlet-cv";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { createConnection, type RowDataPacket } from "mysql2/promise";
@@ -24,7 +25,7 @@ async function main() {
     );
     if (Number(locks[0]?.acquired) !== 1)
       throw new Error("Schema migration lock unavailable");
-    for (const version of ["0018_finance_foundation.sql", "0019_outlet_companies.sql", "0020_complete_outlet_catalog.sql"]) {
+    for (const version of ["0018_finance_foundation.sql", "0019_outlet_companies.sql", "0020_complete_outlet_catalog.sql", "0021_reconcile_outlet_cv.sql"]) {
     const [rows] = await conn.execute<RowDataPacket[]>(
       "SELECT checksum FROM schema_migrations WHERE version=?",
       [version],
@@ -39,13 +40,23 @@ async function main() {
     }
     // Do not run older pending migrations or seeds against an existing production DB.
     await conn.query(sql);
+    let outletReport;
+    if (version === "0021_reconcile_outlet_cv.sql") {
+      await conn.beginTransaction();
+      outletReport = await reconcileOutletCv(conn);
+    }
     await conn.execute(
       "INSERT INTO schema_migrations(version,checksum) VALUES (?,?)",
       [version, checksum],
     );
+    if (outletReport) {
+      await conn.commit();
+      console.info("[outlet-cv-reconciliation] " + JSON.stringify(outletReport));
+    }
     console.info(`[finance-schema] Applied ${version}.`);
     }
   } finally {
+    await conn.rollback().catch(() => {});
     await conn
       .execute("SELECT RELEASE_LOCK(?)", ["hrjj-finance-schema"])
       .catch(() => {});
