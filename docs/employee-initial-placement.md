@@ -13,3 +13,7 @@ Pemeriksaan setelah koreksi memastikan jumlah karyawan, status aktif dan jabatan
 Master Outlet menandai alias sebagai referensi riwayat, mencegah aktivasi ulang melalui aplikasi, dan menolak pembuatan outlet lain dengan kunci nama yang sama. Pilihan outlet pada form hanya menampilkan record utama yang aktif.
 
 Koreksi karyawan memakai operasi set-based dalam kelompok maksimal 200 karyawan untuk membatasi query jarak jauh. Snapshot baru diverifikasi satu per karyawan dan dihubungkan ke audit dalam transaksi yang sama.
+
+Hasil production: 413 karyawan tercakup, 409 CV kosong/placeholder diisi, 90 brand dikoreksi dan 86 referensi lokasi dirapikan. Enam grup alias outlet dinonaktifkan sebagai pilihan baru. Tidak ada konflik pemetaan atau duplikasi riwayat. Ada empat kelompok nama+tanggal lahir yang sama dan sepuluh karyawan aktif pada lokasi nonaktif. Halaman /reports/data-quality menyajikan kandidat untuk pemeriksaan HR, dengan izin report.view, employee.view, employee.view_private_fields serta scope brand server. Tidak ada penggabungan/penghapusan orang otomatis.
+
+Pembacaan batas snapshot dan pemeriksaan akhir bulk memakai locking read agar tidak memakai snapshot transaksi lama ketika ada mutasi bersamaan. Pengecekan build production memverifikasi tautan 409 audit ke snapshot yang benar tanpa mengulangi koreksi data yang sudah tercatat.

@@ -92,8 +92,8 @@ export async function repairEmployeePlacement(conn: Connection) {
       `UPDATE employees e JOIN employee_initial_reconciliation a ON a.employee_id=e.id
        SET e.company_id=a.new_company_id,e.brand_id=a.new_brand_id,e.location_id=a.new_location_id
        WHERE a.batch=? AND e.id IN (${marks})`,[BATCH,...ids]);
-    const [boundary]=await conn.query<RowDataPacket[]>("SELECT COALESCE(MAX(id),0) last_id FROM employee_placements");
-    const lastId=Number(boundary[0].last_id);
+    const [boundary]=await conn.query<RowDataPacket[]>("SELECT id last_id FROM employee_placements ORDER BY id DESC LIMIT 1 FOR UPDATE");
+    const lastId=Number(boundary[0]?.last_id??0);
     await conn.execute(
       `INSERT INTO employee_placements(employee_id,effective_date,company_id,brand_id,position_id,location_id,company_name,brand_name,position_name,location_name,reason,created_by)
        SELECT e.id,DATE(CONVERT_TZ(UTC_TIMESTAMP(),'+00:00','+07:00')),e.company_id,e.brand_id,e.position_id,e.location_id,c.name,b.name,p.name,l.name,?,NULL
@@ -109,7 +109,7 @@ export async function repairEmployeePlacement(conn: Connection) {
       `DELETE FROM employee_verifications WHERE employee_id IN (${marks})`,ids);
     verificationsReset+=verification.affectedRows;
   }
-  const [after]=await conn.query<RowDataPacket[]>("SELECT id,company_id,brand_id,location_id,position_id,is_active FROM employees ORDER BY id");
+  const [after]=await conn.query<RowDataPacket[]>("SELECT id,company_id,brand_id,location_id,position_id,is_active FROM employees ORDER BY id FOR UPDATE");
   if (after.length!==employees.length) throw new Error("Employee count changed during initial correction");
   let matchedEmployees=0;
   for (let i=0;i<after.length;i++) {
@@ -129,4 +129,15 @@ export async function repairEmployeePlacement(conn: Connection) {
   return {batch:BATCH,reason:INITIAL_PLACEMENT_REASON,totalEmployees:employees.length,matchedEmployees,changedEmployees,missingCvFilled,wrongCvCorrected,brandCorrected,locationConsolidated,verificationsReset,supplementalMastersCorrected,duplicateOutletGroups:duplicateGroups,duplicateAliases,deactivatedAliases,
     activeEmployeesAtInactiveLocations:after.filter(e=>e.is_active && names.find(l=>l.id===e.location_id)?.is_active===0).length,possibleEmployeeDuplicateGroups:Number(possibleDuplicates[0].groups_found),duplicatePlacementGroups:Number(duplicateHistory[0].groups_found),
     unresolvedLocations:[...unresolved].map(([id,count])=>({id,name:names.find(l=>l.id===id)?.name??"Unknown",employees:count})),conflicts:0};
+}
+
+export async function verifyInitialPlacementHistory(conn: Connection) {
+  const [rows]=await conn.execute<RowDataPacket[]>(
+    `SELECT COUNT(*) records,SUM(IF(h.id IS NULL OR h.employee_id<>a.employee_id
+      OR NOT(h.company_id <=> a.new_company_id) OR h.brand_id<>a.new_brand_id OR h.location_id<>a.new_location_id
+      OR CONVERT(h.reason USING utf8mb4) COLLATE utf8mb4_unicode_ci<>CONVERT(a.reason USING utf8mb4) COLLATE utf8mb4_unicode_ci,1,0)) conflicts
+     FROM employee_initial_reconciliation a LEFT JOIN employee_placements h ON h.id=a.placement_id WHERE a.batch=?`,[BATCH]);
+  const result={records:Number(rows[0]?.records??0),conflicts:Number(rows[0]?.conflicts??0)};
+  if (result.conflicts) throw new Error("Initial placement history links require review");
+  return result;
 }

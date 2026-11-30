@@ -106,6 +106,8 @@ export default async function ReportsPage({
           ) : undefined
         }
       />
+      {actor.permissions.includes(PERMISSIONS.employeeView) && actor.permissions.includes(PERMISSIONS.employeeViewPrivateFields) ?
+        <Link href="/reports/data-quality" className={buttonSecondary}>Pemeriksaan data karyawan</Link> : null}
       <div className="grid gap-3 sm:grid-cols-3">
         {[
           ["Total hasil", summary.total],
