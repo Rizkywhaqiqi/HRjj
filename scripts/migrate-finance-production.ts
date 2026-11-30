@@ -1,6 +1,6 @@
 // Backward-compatible schema rollout, only after a successful production build.
 // Preview builds must never write to the shared production database.
-import { repairEmployeePlacement } from "../database/repair-employee-placement";
+import { repairEmployeePlacement, verifyInitialPlacementHistory } from "../database/repair-employee-placement";
 import { reconcileOutletCv } from "../database/reconcile-outlet-cv";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -72,6 +72,7 @@ async function main() {
     }
     console.info(`[finance-schema] Applied ${version}.`);
     }
+    console.info("[employee-initial-history-check] " + JSON.stringify(await verifyInitialPlacementHistory(conn)));
   } finally {
     await conn.rollback().catch(() => {});
     await conn

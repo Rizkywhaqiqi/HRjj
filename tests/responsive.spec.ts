@@ -367,3 +367,13 @@ test("unmapped outlet never asks employee operator to choose CV manually", async
   await expect(page.locator('select[name="companyId"]')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Simpan & aktifkan'})).toBeDisabled();
 });
+
+
+test("data quality review keeps candidate identities and profile actions readable on mobile",async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ await page.goto('/responsive-check/data-quality');
+ await expect(page.getByRole('heading',{name:'Pemeriksaan data karyawan',exact:true})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Kemiripan identitas'}).getByRole('link',{name:'Buka karyawan'})).toHaveCount(2);
+ await expect(page.getByRole('link',{name:'Periksa penempatan',exact:true})).toHaveCount(1);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
+});

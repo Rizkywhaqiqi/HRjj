@@ -2,7 +2,9 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {createConnection,type RowDataPacket,type ResultSetHeader} from "mysql2/promise";
-import {repairEmployeePlacement,INITIAL_PLACEMENT_REASON} from "../database/repair-employee-placement";
+import {repairEmployeePlacement,INITIAL_PLACEMENT_REASON,verifyInitialPlacementHistory} from "../database/repair-employee-placement";
+import {getDataQuality} from "../src/modules/reports/data-quality";
+import type {SessionUser} from "../src/types/database";
 import {recordPlacement} from "../src/modules/finance/placement";
 
 test("initial correction fills employee CV, consolidates outlet aliases and records one exact reason without merging people or rewriting prior history",{skip:process.env.HR_RUN_DB_INTEGRATION!=="1"},async()=>{
@@ -58,6 +60,14 @@ test("initial correction fills employee CV, consolidates outlet aliases and reco
   const [verification]=await conn.execute<RowDataPacket[]>("SELECT employee_id FROM employee_verifications WHERE employee_id=?",[missing]);assert.equal(verification.length,0);
   const [salary]=await conn.execute<RowDataPacket[]>("SELECT amount,status FROM salary_changes WHERE employee_id=?",[missing]);assert.equal(Number(salary[0].amount),1700000);assert.equal(salary[0].status,'PENDING');
   const [aliasState]=await conn.execute<RowDataPacket[]>("SELECT l.is_active,a.canonical_location_id FROM locations l JOIN outlet_aliases a ON a.alias_location_id=l.id WHERE l.id=?",[alias]);assert.equal(aliasState[0].is_active,0);assert.equal(aliasState[0].canonical_location_id,canonical.id);
+  assert.equal((await verifyInitialPlacementHistory(conn)).conflicts,0);
+  const actor:SessionUser={id:user,name:'Fixture',email:'fixture@example.test',roleId:1,roleName:'Fixture',scopeAll:true,sessionVersion:0,brandIds:[],permissions:[]};
+  const quality=await getDataQuality(actor,conn);
+  assert.equal(quality.duplicateRows.length,6);assert.equal(quality.inactiveAssignments.length,1);assert.equal(quality.initialHistoryConflicts,0);
+  const scoped=await getDataQuality({...actor,scopeAll:false,brandIds:[mutiara.brand_id]},conn);
+  assert.equal(scoped.duplicateRows.length,0);assert.equal(scoped.inactiveAssignments.length,0);assert.equal(scoped.initialCorrectionCount,1);
+  const denied=await getDataQuality({...actor,scopeAll:false,brandIds:[]},conn);
+  assert.equal(denied.duplicateRows.length,0);assert.equal(denied.inactiveAssignments.length,0);assert.equal(denied.initialCorrectionCount,0);
   const [beforeCount]=await conn.query<RowDataPacket[]>("SELECT COUNT(*) total FROM employee_placements");
   assert.equal((await repairEmployeePlacement(conn)).changedEmployees,0);
   const [afterCount]=await conn.query<RowDataPacket[]>("SELECT COUNT(*) total FROM employee_placements");assert.equal(afterCount[0].total,beforeCount[0].total);
