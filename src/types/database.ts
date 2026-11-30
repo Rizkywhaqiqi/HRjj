@@ -63,6 +63,8 @@ export interface PositionRow extends RowDataPacket {
 }
 
 export interface LocationRow extends RowDataPacket {
+  company_id?: number | null;
+  company_name?: string | null;
   id: number;
   brand_id: number | null;
   name: string;

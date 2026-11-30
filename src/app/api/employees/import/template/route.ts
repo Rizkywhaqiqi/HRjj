@@ -30,7 +30,7 @@ export async function GET() {
     ["Format", EMPLOYEE_IMPORT_VERSION],
     [
       "Wajib",
-      "fullName, positionName, locationName, dan salah satu brandName/companyName",
+      "fullName, positionName, locationName, dan salah satu brandName/companyName. CV otomatis mengikuti outlet terpetakan; companyName boleh kosong jika brandName diisi",
     ],
     [
       "Kode karyawan",

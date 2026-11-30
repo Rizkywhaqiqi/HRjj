@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { readFile } from "node:fs/promises";
 import bcrypt from "bcryptjs";
 import type { RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
@@ -19,7 +20,7 @@ const brands = [
 
 const companies = [
   { brand: "JOJO", name: "CV Jojo Natura Sentosa" },
-  { brand: "JOJO", name: "CV Muhi Rasa Sentosa" },
+  { brand: "JOJO", name: "CV Multi Rasa Sentosa" },
   { brand: "JLY", name: "CV Rasa Manis Nusantara" },
   { brand: "GUULAK", name: "CV Hanara Boga Kuliner" },
   { brand: "ANA", name: "CV Ana Bakery Indonesia" },
@@ -285,6 +286,13 @@ async function seedMasterData(): Promise<void> {
       );
     }
 
+    // Populate the reviewed outlet catalog after brands exist on a fresh install.
+    // Execute only DML here; DDL belongs to migrations, outside this transaction.
+    const catalog = await readFile("database/migrations/0019_outlet_companies.sql", "utf8");
+    for (const statement of catalog.slice(catalog.indexOf("-- Correct")).split(";")) {
+      const sql = statement.replace(/^--.*$/gm, "").trim();
+      if (sql) await connection.query(sql);
+    }
     const divisionIds = new Map<string, number>();
     for (const divisionName of Object.keys(positionsByDivision)) {
       await connection.execute(

@@ -1,3 +1,4 @@
+import { assignOutletCompanyAction } from "@/modules/master-data/actions";
 import { SubmitButton } from "@/components/ui/form";
 import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
@@ -593,9 +594,20 @@ export default async function MasterDataPage({
                       </span>
                     ) : null}
                     <Badge tone="brand">{item.brand_name ?? "Global"}</Badge>
+                    <Badge tone="brand">{item.company_name ?? "CV belum dipetakan"}</Badge>
                     <ActiveBadge isActive={item.is_active} />
                   </div>
                   {canManage ? (
+                    <div className="grid gap-2">
+                    <form action={assignOutletCompanyAction} className="flex flex-wrap gap-2">
+                      <input type="hidden" name="locationId" value={item.id} />
+                      <select required aria-label={`CV untuk ${item.name}`} name="companyId" defaultValue={item.company_id ?? ""} className={inputClass}>
+                        <option value="">Pilih CV outlet</option>
+                        {companies.filter(c => c.is_active && c.brand_id === item.brand_id).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </select>
+                      <SubmitButton pendingLabel="Menyimpan...">Simpan CV outlet</SubmitButton>
+                    </form>
+                    <p className="max-w-sm text-xs text-slate-500">Berlaku untuk penempatan baru. Karyawan lama diperbaiki melalui mutasi.</p>
                     <RecordActions
                       entity="location"
                       id={item.id}
@@ -638,6 +650,7 @@ export default async function MasterDataPage({
                         </form>
                       }
                     />
+                    </div>
                   ) : null}
                 </div>
               </li>

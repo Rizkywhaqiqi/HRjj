@@ -232,7 +232,7 @@ export async function transferEmployeeAction(form: FormData) {
     await withTransaction(async (conn) => {
       const e = await lockEmployee(conn, actor, d.employeeId);
       const [org] = await conn.execute<RowDataPacket[]>(
-        "SELECT c.brand_id FROM companies c JOIN locations l ON l.id=? AND l.is_active=1 AND (l.brand_id IS NULL OR l.brand_id=c.brand_id) JOIN positions p ON p.id=? AND p.is_active=1 WHERE c.id=? AND c.is_active=1",
+        "SELECT c.brand_id FROM companies c JOIN locations l ON l.id=? AND l.is_active=1 AND (l.brand_id IS NULL OR l.brand_id=c.brand_id) JOIN positions p ON p.id=? AND p.is_active=1 WHERE c.id=? AND c.is_active=1 AND NOT EXISTS (SELECT 1 FROM outlet_companies oc WHERE oc.location_id=l.id AND oc.company_id<>c.id) FOR SHARE",
         [d.locationId, d.positionId, d.companyId],
       );
       if (!org[0]) throw new Error("CV, outlet, atau jabatan tidak valid.");

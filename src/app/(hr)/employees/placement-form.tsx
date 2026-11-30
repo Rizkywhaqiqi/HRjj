@@ -17,11 +17,12 @@ export default function PlacementForm({
   brands: SelectOption[];
   companies: SelectOption[];
   positions: SelectOption[];
-  locations: { id: number; name: string; brand_id: number | null }[];
+  locations: { id: number; name: string; brand_id: number | null; company_id?: number | null }[];
 }) {
   const [brand, setBrand] = useState("");
   const [company, setCompany] = useState("");
   const [location, setLocation] = useState("");
+  const mappedCompany = locations.find(l => String(l.id) === location)?.company_id;
   return (
     <form action={transferEmployeeAction} className="grid gap-3 sm:grid-cols-2">
       <input type="hidden" name="employeeId" value={id} />
@@ -47,23 +48,15 @@ export default function PlacementForm({
       </label>
       <label className="grid gap-1 text-sm">
         CV tujuan
-        <select
-          required
-          name="companyId"
-          className={inputClass}
-          value={company}
-          onChange={(e) => setCompany(e.target.value)}
-          disabled={!brand}
-        >
-          <option value="">Pilih CV</option>
-          {companies
-            .filter((c) => String(c.parentId) === brand)
-            .map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-        </select>
+        {mappedCompany ? <>
+          <input type="hidden" name="companyId" value={mappedCompany} />
+          <input readOnly className={inputClass} value={companies.find(c=>c.id===mappedCompany)?.name ?? "CV tidak tersedia"} />
+          <span className="text-xs text-slate-500">Terisi otomatis dari outlet.</span>
+        </> : <select required name="companyId" className={inputClass} value={company} onChange={e=>setCompany(e.target.value)} disabled={!location}>
+          <option value="">Pilih CV (outlet belum dipetakan)</option>
+          {companies.filter(c=>String(c.parentId)===brand).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>}
+
       </label>
       <label className="grid gap-1 text-sm">
         Jabatan
@@ -83,7 +76,7 @@ export default function PlacementForm({
           name="locationId"
           className={inputClass}
           value={location}
-          onChange={(e) => setLocation(e.target.value)}
+          onChange={(e) => { setLocation(e.target.value); setCompany(""); }}
           disabled={!brand}
         >
           <option value="">Pilih outlet</option>

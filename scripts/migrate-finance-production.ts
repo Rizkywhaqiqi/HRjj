@@ -16,7 +16,7 @@ async function main() {
     ...getDbConnectionOptions(),
     multipleStatements: true,
   });
-  const version = "0018_finance_foundation.sql";
+
   try {
     const [locks] = await conn.execute<RowDataPacket[]>(
       "SELECT GET_LOCK(?,30) acquired",
@@ -24,6 +24,7 @@ async function main() {
     );
     if (Number(locks[0]?.acquired) !== 1)
       throw new Error("Schema migration lock unavailable");
+    for (const version of ["0018_finance_foundation.sql", "0019_outlet_companies.sql"]) {
     const [rows] = await conn.execute<RowDataPacket[]>(
       "SELECT checksum FROM schema_migrations WHERE version=?",
       [version],
@@ -34,7 +35,7 @@ async function main() {
       if (rows[0].checksum !== checksum)
         throw new Error("Finance migration checksum mismatch");
       console.info("[finance-schema] Already applied.");
-      return;
+      continue;
     }
     // Do not run older pending migrations or seeds against an existing production DB.
     await conn.query(sql);
@@ -42,7 +43,8 @@ async function main() {
       "INSERT INTO schema_migrations(version,checksum) VALUES (?,?)",
       [version, checksum],
     );
-    console.info("[finance-schema] Additive migration applied.");
+    console.info(`[finance-schema] Applied ${version}.`);
+    }
   } finally {
     await conn
       .execute("SELECT RELEASE_LOCK(?)", ["hrjj-finance-schema"])

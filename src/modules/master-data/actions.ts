@@ -1,4 +1,5 @@
 "use server";
+import type { RowDataPacket } from "mysql2/promise";
 
 import { updateTag } from "next/cache";
 import { executeSql, withTransaction } from "@/core/db";
@@ -241,6 +242,9 @@ export async function updateCompanyAction(formData: FormData): Promise<void> {
 
   try {
     await withTransaction(async (connection) => {
+      const [mapped] = await connection.execute<RowDataPacket[]>(
+        "SELECT l.id FROM outlet_companies oc JOIN locations l ON l.id=oc.location_id WHERE oc.company_id=? AND l.brand_id<>? FOR UPDATE", [parsed.data.id,parsed.data.brandId]);
+      if (mapped.length) throw new Error("CV masih terhubung ke outlet brand lain.");
       await connection.execute(
         `UPDATE companies
          SET brand_id = ?, name = ?, address = ?, phone = ?, email = ?, npwp = ?, nib = ?
@@ -520,16 +524,17 @@ export async function updateLocationAction(formData: FormData): Promise<void> {
   }
 
   try {
-    await executeSql(
-      "UPDATE locations SET brand_id = ?, name = ?, city = ?, address = ? WHERE id = ?",
-      [
-        parsed.data.brandId,
-        parsed.data.name,
-        parsed.data.city,
-        parsed.data.address,
-        parsed.data.id,
-      ],
-    );
+    await withTransaction(async conn => {
+      const [mappings] = await conn.execute<RowDataPacket[]>(
+        `SELECT l.id, c.brand_id FROM locations l
+         LEFT JOIN outlet_companies oc ON oc.location_id=l.id
+         LEFT JOIN companies c ON c.id=oc.company_id WHERE l.id=? FOR UPDATE`, [parsed.data.id]);
+      if (!mappings.length || (mappings[0].brand_id != null && mappings[0].brand_id !== parsed.data.brandId))
+        throw new Error("Brand outlet harus sesuai CV yang dipetakan.");
+      await conn.execute(
+        "UPDATE locations SET brand_id=?, name=?, city=?, address=? WHERE id=?",
+        [parsed.data.brandId,parsed.data.name,parsed.data.city,parsed.data.address,parsed.data.id]);
+    });
 
     await logAudit({
       userId: user.id,
@@ -879,4 +884,25 @@ export async function deleteMasterDataAction(
   });
 
   done(config.path, `${config.label} berhasil dihapus.`);
+}
+
+export async function assignOutletCompanyAction(form: FormData): Promise<void> {
+  const actor = await requirePermission(PERMISSIONS.masterDataManage);
+  if (!actor.scopeAll) fail(BASE, "Pemetaan outlet memerlukan akses semua brand.");
+  const location = entityIdSchema.safeParse({id: form.get("locationId")});
+  const company = entityIdSchema.safeParse({id: form.get("companyId")});
+  if (!location.success || !company.success) fail(BASE, "Pilih outlet dan CV yang valid.");
+  try {
+    await withTransaction(async conn => {
+      const [rows] = await conn.execute<RowDataPacket[]>(
+        `SELECT l.id FROM locations l JOIN companies c ON c.id=? AND c.is_active=1
+         WHERE l.id=? AND l.brand_id=c.brand_id FOR UPDATE`, [company.data.id, location.data.id]);
+      if (!rows.length) throw new Error("Brand outlet dan CV harus sama.");
+      await conn.execute(`INSERT INTO outlet_companies(location_id,company_id) VALUES (?,?)
+        ON DUPLICATE KEY UPDATE company_id=VALUES(company_id)`, [location.data.id,company.data.id]);
+    });
+  } catch { fail(BASE,"Pemetaan gagal. Pastikan CV aktif dan brand outlet sesuai."); }
+  await logAudit({userId:actor.id,action:AUDIT_ACTIONS.masterDataUpdate,entityType:"location",entityId:location.data.id,
+    details:{companyId:company.data.id, change:"outlet_company_mapping", employeeHistoryUnchanged:true}});
+  done(BASE,"CV outlet disimpan untuk penempatan berikutnya. Data karyawan lama tidak diubah.");
 }
