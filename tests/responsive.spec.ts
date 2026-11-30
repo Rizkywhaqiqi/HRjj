@@ -363,7 +363,7 @@ test("unmapped outlet never asks employee operator to choose CV manually", async
   await page.goto('/responsive-check/outlets');
   await page.getByLabel('Brand',{exact:true}).selectOption('1');
   await page.getByLabel('Outlet',{exact:true}).selectOption('4');
-  await expect(page.getByRole('alert')).toContainText('CV outlet belum diatur');
+  await expect(page.locator('main').getByRole('alert')).toContainText('CV outlet belum diatur');
   await expect(page.locator('select[name="companyId"]')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Simpan & aktifkan'})).toBeDisabled();
 });
