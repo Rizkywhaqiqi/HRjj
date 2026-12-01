@@ -76,9 +76,14 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   },
   {
     label: "JOJO People",
-    items: [
-      ...(process.env.PEOPLE_ENABLED === "true" ? [{label:"Aktivasi akun",href:"/people-admin/accounts",icon:"users" as const,permission:PERMISSIONS.peopleManage},{label:"Hak cuti",href:"/people-admin/entitlements",icon:"file" as const,permission:PERMISSIONS.peopleManage},{label:"Publikasi slip gaji",href:"/people-admin/payslips",icon:"wallet" as const,permission:PERMISSIONS.financeApprove,requiredPermissions:[PERMISSIONS.financeView]},{label:"Approval Center",href:"/people-admin",icon:"check" as const,permission:PERMISSIONS.peopleDecide}] : []),
-    ],
+    items: process.env.PEOPLE_ENABLED === "true" ? [
+      { label: "Aktivasi akun", href: "/people-admin/accounts", icon: "users", permission: PERMISSIONS.peopleManage },
+      { label: "Approval Center", href: "/people-admin", icon: "check", permission: PERMISSIONS.peopleDecide },
+      { label: "Pengajuan cuti", href: "/people-admin/leave", icon: "check", permission: PERMISSIONS.peopleDecide },
+      { label: "Hak cuti", href: "/people-admin/entitlements", icon: "file", permission: PERMISSIONS.peopleManage },
+      { label: "Pengumuman", href: "/people-admin/announcements", icon: "file", permission: PERMISSIONS.peopleManage },
+      { label: "Publikasi slip gaji", href: "/people-admin/payslips", icon: "wallet", permission: PERMISSIONS.financeApprove, requiredPermissions: [PERMISSIONS.financeView] },
+    ] : [],
   },
   {
     label: "Keuangan",

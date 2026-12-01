@@ -11,7 +11,7 @@ Aplikasi internal untuk dokumentasi karyawan JOJO GROUP. Stack: Next.js App Rout
 - Laporan: rekap dan ekspor CSV/Excel/PDF sesuai izin.
 - Master data dan pengaturan: organisasi, jenis kontrak, pengguna, peran, serta audit aktivitas.
 
-Recruitment, portal kandidat/karyawan, payroll, cuti, inventaris, dan checklist tidak tersedia dalam aplikasi ini. Kode halaman, endpoint, dan action modul tersebut dihapus. Tabel lama tetap dipertahankan sebagai data historis agar rollout tidak menghapus data operasional atau merusak relasi database.
+HRjj adalah aplikasi admin HR, bukan portal karyawan. Portal karyawan berada di repository terpisah `jojopeople`. Modul administrasi JOJO People (aktivasi, pengajuan, hak cuti, pengumuman, publikasi slip gaji) tersedia setelah migrasi dan verifikasi hak akses, dengan `PEOPLE_ENABLED=true`. Recruitment, portal kandidat, inventaris, dan checklist bukan modul aktif HRjj. Tabel historis dan migrasi lama tetap dipertahankan; jangan menghapus data atau riwayat migrasi. Publikasi slip gaji manual bukan mesin payroll. Lihat [panduan rollout](docs/jojo-people-rollout.md).
 
 ## Menjalankan
 

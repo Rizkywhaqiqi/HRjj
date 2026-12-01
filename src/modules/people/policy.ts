@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
+
+/** Generate an opaque, one-time employee activation token. */
 export const token = () => randomBytes(32).toString("hex");
+
+/** Store only a digest of the activation token. */
 export const digest = (value: string) => createHash("sha256").update(value).digest("hex");
-export const validToken = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
-export const enabled = () => process.env.PEOPLE_ENABLED === "true";
-export const validPassword = (value: unknown): value is string => typeof value === "string" && value.length >= 12 && Buffer.byteLength(value) <= 72;
