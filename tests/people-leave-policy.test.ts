@@ -1,0 +1,3 @@
+import {test} from "node:test";import assert from "node:assert/strict";import {calendarDays,canCharge} from "../src/modules/people/leave-policy";
+test("inclusive dates and cross-year rejection",()=>{assert.equal(calendarDays("2026-12-01","2026-12-03"),3);assert.throws(()=>calendarDays("2026-12-31","2027-01-01"));assert.throws(()=>calendarDays("2026-12-03","2026-12-01"));});
+test("charges cannot exceed entitlement or request length",()=>{assert.equal(canCharge(12,10,2,3),true);assert.equal(canCharge(12,10,3,3),false);assert.equal(canCharge(12,0,4,3),false);assert.equal(canCharge(12,0,-1,3),false);});
