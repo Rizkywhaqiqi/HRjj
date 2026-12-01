@@ -23,18 +23,20 @@ export interface LetterRow extends RowDataPacket {
 export async function listLetters(
   user: SessionUser,
   employeeId?: number | null,
+  page = 1,
+  pageSize = 25,
 ): Promise<LetterRow[]> {
-  const s = directBrandScope(user, "e.brand_id");
+  const s = directBrandScope(user, "c.brand_id");
   return queryRows<LetterRow>(
-    `SELECT l.*,e.full_name,c.name company_name FROM letters l INNER JOIN employees e ON e.id=l.employee_id LEFT JOIN companies c ON c.id=l.company_id WHERE ${s.clause}${workReferenceAccess(user.permissions)}${user.permissions.includes(PERMISSIONS.employeeViewSensitive) || user.permissions.includes(PERMISSIONS.financeView) ? "" : " AND l.type<>'CONTRACT'"}${employeeId ? " AND l.employee_id=?" : ""} ORDER BY l.id DESC LIMIT 200`,
-    employeeId ? [...s.params, employeeId] : s.params,
+    `SELECT l.*,e.full_name,c.name company_name FROM letters l INNER JOIN employees e ON e.id=l.employee_id LEFT JOIN companies c ON c.id=l.company_id WHERE ${s.clause}${workReferenceAccess(user.permissions)}${user.permissions.includes(PERMISSIONS.employeeViewSensitive) || user.permissions.includes(PERMISSIONS.financeView) ? "" : " AND l.type<>'CONTRACT'"}${employeeId ? " AND l.employee_id=?" : ""} ORDER BY l.id DESC LIMIT ? OFFSET ?`,
+    [...s.params, ...(employeeId ? [employeeId] : []), Math.min(100, Math.max(1, pageSize)) + 1, (Math.max(1, page) - 1) * Math.min(100, Math.max(1, pageSize))],
   );
 }
 export async function getLetter(
   user: SessionUser,
   id: number,
 ): Promise<LetterRow | null> {
-  const s = directBrandScope(user, "e.brand_id");
+  const s = directBrandScope(user, "c.brand_id");
   return (
     (
       await queryRows<LetterRow>(

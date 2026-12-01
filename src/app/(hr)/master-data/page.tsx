@@ -177,29 +177,7 @@ export default async function MasterDataPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const actor = await requirePermission(PERMISSIONS.masterDataView);
-  const [
-    brands,
-    brandOptions,
-    companies,
-    divisions,
-    divisionOptions,
-    positions,
-    locations,
-    exitReasons,
-    contractTypes,
-    params,
-  ] = await Promise.all([
-    listBrands(),
-    listBrandOptions(),
-    listCompanies(),
-    listDivisions(),
-    listDivisionOptions(),
-    listPositions(),
-    listLocations(undefined, true),
-    listExitReasons(),
-    listContractTypes(),
-    searchParams,
-  ]);
+  const params = await searchParams;
   const section =
     typeof params.section === "string" &&
     ["organisation", "positions", "locations", "references"].includes(
@@ -207,6 +185,28 @@ export default async function MasterDataPage({
     )
       ? params.section
       : "all";
+  const organisation = section === "all" || section === "organisation";
+  const positionSection = section === "all" || section === "positions";
+  const locationSection = section === "all" || section === "locations";
+  const referenceSection = section === "all" || section === "references";
+  // Only load visible section dependencies, in bounded batches.
+  const [brands, companies] = await Promise.all([
+    organisation || locationSection ? listBrands() : Promise.resolve([]),
+    organisation || locationSection ? listCompanies() : Promise.resolve([]),
+  ]);
+  const [brandOptions, divisions] = await Promise.all([
+    organisation || locationSection ? listBrandOptions() : Promise.resolve([]),
+    positionSection ? listDivisions() : Promise.resolve([]),
+  ]);
+  const [divisionOptions, positions] = await Promise.all([
+    positionSection ? listDivisionOptions() : Promise.resolve([]),
+    positionSection ? listPositions() : Promise.resolve([]),
+  ]);
+  const [locations, exitReasons] = await Promise.all([
+    locationSection ? listLocations(undefined, true) : Promise.resolve([]),
+    referenceSection ? listExitReasons() : Promise.resolve([]),
+  ]);
+  const contractTypes = referenceSection ? await listContractTypes() : [];
   const titles: Record<string, string> = {
     all: "Semua Master Data",
     organisation: "Brand & CV",

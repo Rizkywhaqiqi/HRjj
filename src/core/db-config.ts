@@ -10,6 +10,12 @@ export function getDbConnectionOptions(
   overrides: Partial<ConnectionOptions> = {},
 ): ConnectionOptions {
   const env = getDbEnv();
+  if (process.env.VERCEL_ENV === "preview" && process.env.HR_PREVIEW_ISOLATED !== "true") {
+    throw new Error("Preview database access disabled until isolated credentials are provisioned");
+  }
+  if (process.env.VERCEL && (env.DB_SSL_MODE !== "verify-ca" || !env.DB_SSL_CA)) {
+    throw new Error("Hosted database requires verified TLS and DB_SSL_CA");
+  }
 
   const options: ConnectionOptions = {
     host: env.DB_HOST,

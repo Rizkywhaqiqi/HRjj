@@ -142,7 +142,7 @@ export async function listEmployees(
      INNER JOIN divisions d ON d.id = p.division_id
      INNER JOIN locations l ON l.id = e.location_id
      ${where}
-     ORDER BY e.is_active DESC, e.full_name
+     ORDER BY e.is_active DESC, e.full_name, e.id
      LIMIT ? OFFSET ?`,
     [...params, pageSize, offset],
   );

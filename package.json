@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node --import tsx scripts/migrate-finance-production.ts",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
@@ -18,7 +18,8 @@
     "storage:check": "node --import tsx scripts/check-r2-storage.ts",
     "storage:migrate": "node --import tsx scripts/migrate-files-to-r2.ts",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:responsive": "node scripts/run-responsive-checks.mjs"
+    "test:responsive": "node scripts/run-responsive-checks.mjs",
+    "db:migrate:production": "node --import tsx scripts/migrate-finance-production.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1170.0",
