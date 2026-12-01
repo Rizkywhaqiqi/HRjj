@@ -76,7 +76,7 @@ function NavSectionGroup({
             mobile ? "min-h-11 py-3" : "min-h-11 py-2"
           } text-left text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-brand-600 ${
             isActiveSection
-              ? "bg-slate-100/80 text-brand-800"
+              ? "bg-brand-50 text-brand-800"
               : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
           }`}
         >
@@ -110,7 +110,7 @@ function NavSectionGroup({
                   mobile ? "min-h-11 py-3" : "min-h-11 py-2"
                 } text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600 ${
                   isActive
-                    ? "bg-brand-50 text-brand-900 ring-1 ring-inset ring-brand-200 shadow-sm"
+                    ? "bg-brand-600 text-white"
                     : "text-slate-600 hover:bg-brand-50 hover:text-brand-700"
                 }`}
               >
@@ -128,5 +128,5 @@ function NavSectionGroup({
 
 function NavigationPending({active}:{active:boolean}) {
  const {pending}=useLinkStatus();
- return <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center">{pending ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none"/> : active ? <span className="h-1.5 w-1.5 rounded-full bg-brand-600"/> : null}</span>;
+ return <span aria-hidden="true" className="flex h-4 w-4 shrink-0 items-center justify-center">{pending ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none"/> : active ? <span className="h-1.5 w-1.5 rounded-full bg-white"/> : null}</span>;
 }
