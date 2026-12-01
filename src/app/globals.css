@@ -356,3 +356,29 @@ html[data-workspace-motion="off"] .hr-workspace :where(button, a) {
 @media (prefers-reduced-motion: reduce) {
  .hr-workspace :where(a,button,summary) { transition:none; }
 }
+
+
+/* JOJO high-contrast control system. Screen only: preserve document exports. */
+@media screen {
+  :root {
+    --jojo-control-border: #334155;
+    --jojo-panel-border: #1e293b;
+  }
+  :where(form) :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]), select, textarea) {
+    border-color: var(--jojo-control-border);
+  }
+  :where(form) :is(input, select, textarea):focus-visible {
+    outline: 2px solid #b91c1c;
+    outline-offset: 2px;
+  }
+  :where(form) :is(input, select, textarea):disabled {
+    border-color: #94a3b8;
+    cursor: not-allowed;
+  }
+  :where(form) :is(input, select, textarea)[aria-invalid="true"] {
+    border-color: #b91c1c;
+  }
+  :where(form).border:not([class*="border-dashed"]) {
+    border-color: var(--jojo-panel-border);
+  }
+}
