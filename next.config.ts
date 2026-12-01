@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
     const htmlPaths = [
       "/",
       "/login",
+      "/people/:path*",
+      "/people-admin/:path*",
       "/ganti-password",
       "/dashboard/:path*",
       "/employees/:path*",

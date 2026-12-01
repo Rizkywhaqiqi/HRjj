@@ -39,6 +39,7 @@ export async function activatePeople(form: FormData) {
  redirect("/people/login?activated=1");
 }
 export async function logoutPeople() {
+ requirePeopleEnabled();
  const store=await cookies();const raw=store.get(COOKIE)?.value;
  if(validToken(raw)) await executeSql("DELETE FROM people_sessions WHERE token_hash=?",[digest(raw)]);
  store.set(COOKIE,"",{path:"/people",maxAge:0,httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax"});
@@ -46,10 +47,10 @@ export async function logoutPeople() {
 }
 export async function submitPeopleRequest(form:FormData) {
  const actor=await requirePeople();
- const parsed=z.object({kind:z.enum(["PROFILE","LETTER","LEAVE"]),description:z.string().trim().min(10).max(1000),start:z.string().date().optional(),end:z.string().date().optional()}).safeParse({kind:form.get("kind"),description:form.get("description"),start:form.get("start")||undefined,end:form.get("end")||undefined});
+ const parsed=z.object({kind:z.enum(["PROFILE","LETTER"]),description:z.string().trim().min(10).max(1000),start:z.string().date().optional(),end:z.string().date().optional()}).safeParse({kind:form.get("kind"),description:form.get("description"),start:form.get("start")||undefined,end:form.get("end")||undefined});
  if(!parsed.success) redirect("/people/requests?error=1");
  const d=parsed.data;
- if(d.kind==="LEAVE"&&(!d.start||!d.end||d.end<d.start)) redirect("/people/requests?error=1");
- await executeSql("INSERT INTO people_requests(employee_id,kind,description,start_date,end_date) SELECT id,?,?,?,? FROM employees WHERE id=? AND is_active=1",[d.kind,d.description,d.kind==="LEAVE"?d.start!:null,d.kind==="LEAVE"?d.end!:null,actor.employee_id]);
+ 
+ await executeSql("INSERT INTO people_requests(employee_id,kind,description,start_date,end_date) SELECT id,?,?,?,? FROM employees WHERE id=? AND is_active=1",[d.kind,d.description,null,null,actor.employee_id]);
  redirect("/people/requests?ok=1");
 }

@@ -1,0 +1,4 @@
+import {requirePeople} from "@/modules/people/session";
+import {queryRows} from "@/core/db";
+import type {RowDataPacket} from "mysql2/promise";
+export default async function Page(){const a=await requirePeople();const rows=await queryRows<RowDataPacket>("SELECT id,kind,status,decision_note,DATE_FORMAT(decided_at,'%Y-%m-%d') decided FROM people_requests WHERE employee_id=? AND status IN ('APPROVED','REJECTED') ORDER BY decided_at DESC,id DESC LIMIT 50",[a.employee_id]);return <section className="space-y-3"><h1 className="text-2xl font-semibold">Notifikasi</h1>{!rows.length&&<p>Belum ada keputusan baru.</p>}{rows.map(r=><article key={r.id} className="rounded-xl border bg-white p-4"><p className="font-medium">{r.kind} · {r.status}</p><p className="text-sm">{r.decided}</p><p className="break-words">{r.decision_note}</p></article>)}</section>}

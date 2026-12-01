@@ -3,6 +3,8 @@
  * are always read from the database, these constants only prevent typos.
  */
 export const PERMISSIONS = {
+  peopleManage: "people.manage",
+  peopleDecide: "people.decide",
   financeView: "finance.view",
   financeManage: "finance.manage",
   financeApprove: "finance.approve",
