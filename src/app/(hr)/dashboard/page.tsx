@@ -110,6 +110,11 @@ export default async function Dashboard({
           ) : undefined
         }
       />
+      <section className="rounded-3xl bg-brand-600 p-6 text-white sm:p-8">
+        <p className="text-sm text-brand-100">JOJO Group · HR Space</p>
+        <h2 className="mt-2 text-2xl font-bold tracking-tight">Ringkasan karyawan</h2>
+        <p className="mt-2 text-sm text-brand-100">Pantau data dan pekerjaan administrasi sesuai hak akses Anda.</p>
+      </section>
       <div className="grid gap-4 sm:grid-cols-3">
         {[
           ["Seluruh karyawan", summary.total],
@@ -119,7 +124,7 @@ export default async function Dashboard({
           <Card key={label}>
             <CardBody>
               <p className="text-sm text-slate-500">{label}</p>
-              <p className="mt-2 text-3xl font-semibold text-slate-900">
+              <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">
                 {count}
               </p>
             </CardBody>

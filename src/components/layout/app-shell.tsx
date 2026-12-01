@@ -99,7 +99,7 @@ export function AppShell({
             <MotionPreference />
             <Link
               href="/ganti-password"
-              className="flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
+              className="flex min-h-11 items-center gap-2 rounded-xl px-2 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"
             >
               <KeyRound aria-hidden="true" size={15} />
               Ganti password
@@ -118,7 +118,7 @@ export function AppShell({
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 backdrop-blur lg:min-h-[4.5rem] lg:px-8 lg:py-3">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 lg:min-h-[4.5rem] lg:px-8 lg:py-3">
           <div className="lg:hidden"><BrandMark /></div>
           <div className="hidden min-w-0 lg:block"><Suspense fallback={<div className="h-4 w-48 rounded bg-slate-100"/>}><PageContext sections={sections}/></Suspense></div>
           <div className="hidden shrink-0 items-center gap-3 lg:flex"><ScopeBadge user={user}/><span className="max-w-48 truncate text-xs font-medium text-slate-500">{user.roleName}</span></div>
