@@ -2,7 +2,7 @@
 import { requirePermission } from "@/core/rbac/guard";
 import { PERMISSIONS } from "@/core/rbac/permissions";
 import { directBrandScope } from "@/core/rbac/scope";
-import { requirePeopleEnabled } from "./session";
+import { requirePeopleEnabled } from "./admin-gate";
 import { token,digest } from "./policy";
 import { withTransaction } from "@/core/db";
 import type { RowDataPacket } from "mysql2/promise";

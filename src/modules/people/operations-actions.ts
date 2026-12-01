@@ -1,7 +1,7 @@
 "use server";
 import {z} from "zod";
 import {redirect} from "next/navigation";
-import {requirePeopleEnabled} from "./session";
+import {requirePeopleEnabled} from "./admin-gate";
 import {requirePermission} from "@/core/rbac/guard";
 import {PERMISSIONS} from "@/core/rbac/permissions";
 import {directBrandScope,canAccessBrand} from "@/core/rbac/scope";

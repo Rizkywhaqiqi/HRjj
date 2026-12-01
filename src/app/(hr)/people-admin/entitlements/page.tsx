@@ -1,4 +1,4 @@
-import {requirePeopleEnabled} from "@/modules/people/session";
+import {requirePeopleEnabled} from "@/modules/people/admin-gate";
 import {requirePermission} from "@/core/rbac/guard";
 import {PERMISSIONS} from "@/core/rbac/permissions";
 import {directBrandScope} from "@/core/rbac/scope";

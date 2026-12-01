@@ -10,6 +10,7 @@ const SESSION_COOKIE = "hr_session";
  */
 const PROTECTED_PREFIXES = [
   "/dashboard",
+  "/people-admin",
   "/master-data",
   "/settings",
   "/employees",

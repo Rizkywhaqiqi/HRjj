@@ -1,5 +1,5 @@
 "use server";
-import {requirePeopleEnabled} from "./session";
+import {requirePeopleEnabled} from "./admin-gate";
 import {requirePermission} from "@/core/rbac/guard";
 import {PERMISSIONS} from "@/core/rbac/permissions";
 import {directBrandScope} from "@/core/rbac/scope";
