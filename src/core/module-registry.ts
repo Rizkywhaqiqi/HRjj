@@ -83,7 +83,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { label: "Hak cuti", href: "/people-admin/entitlements", icon: "file", permission: PERMISSIONS.peopleManage },
       { label: "Pengumuman", href: "/people-admin/announcements", icon: "file", permission: PERMISSIONS.peopleManage },
       { label: "Publikasi slip gaji", href: "/people-admin/payslips", icon: "wallet", permission: PERMISSIONS.financeApprove, requiredPermissions: [PERMISSIONS.financeView] },
-    ] : [],
+    ] : [
+      { label: "Status persiapan", href: "/people-admin/status", icon: "users", permission: PERMISSIONS.featureFlagManage },
+    ],
   },
   {
     label: "Keuangan",
