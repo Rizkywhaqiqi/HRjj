@@ -77,7 +77,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   {
     label: "JOJO People",
     items: [
-      ...(process.env.PEOPLE_ENABLED === "true" ? [{label:"Aktivasi akun",href:"/people-admin/accounts",icon:"users" as const,permission:PERMISSIONS.peopleManage},{label:"Approval Center",href:"/people-admin",icon:"check" as const,permission:PERMISSIONS.peopleDecide}] : []),
+      ...(process.env.PEOPLE_ENABLED === "true" ? [{label:"Aktivasi akun",href:"/people-admin/accounts",icon:"users" as const,permission:PERMISSIONS.peopleManage},{label:"Hak cuti",href:"/people-admin/entitlements",icon:"file" as const,permission:PERMISSIONS.peopleManage},{label:"Publikasi slip gaji",href:"/people-admin/payslips",icon:"wallet" as const,permission:PERMISSIONS.financeApprove,requiredPermissions:[PERMISSIONS.financeView]},{label:"Approval Center",href:"/people-admin",icon:"check" as const,permission:PERMISSIONS.peopleDecide}] : []),
     ],
   },
   {
