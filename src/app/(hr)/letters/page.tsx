@@ -58,10 +58,13 @@ export default async function LettersPage({
     (contractId && !renewal
       ? true
       : hasPermission(actor, PERMISSIONS.contractCreate));
-  const [letters, employees] = await Promise.all([
-    listLetters(actor, employeeId > 0 ? employeeId : null),
+  const page = Math.min(100000, positiveId(firstParam(params.page)) || 1);
+  const [letterRows, employees] = await Promise.all([
+    listLetters(actor, employeeId > 0 ? employeeId : null, page, 25),
     canCreate ? listLetterEmployees(actor) : Promise.resolve([]),
   ]);
+  const letters = letterRows.slice(0, 25);
+  const historyHref = (next: number) => `/letters?${new URLSearchParams({ page: String(next), ...(employeeId ? { employeeId: String(employeeId) } : {}) })}`;
   const contractDefaults =
     canCreate && canContract && contractId && employeeId
       ? await getLetterContractDefaults(actor, employeeId, contractId, renewal)
@@ -142,7 +145,7 @@ export default async function LettersPage({
       <Card>
         <CardHeader
           title="Riwayat surat"
-          description={`${letters.length} surat terbaru${employeeId ? " untuk karyawan terpilih" : ""}. Unduh ulang memakai nomor dan isi yang sama.`}
+          description={`Halaman ${page} · ${letters.length} surat${employeeId ? " untuk karyawan terpilih" : ""}. Unduh ulang memakai nomor dan isi yang sama.`}
           action={
             employeeId ? (
               <Link href="/letters" className={buttonSecondary}>
@@ -225,6 +228,11 @@ export default async function LettersPage({
               description="Pilih karyawan di atas untuk membuat surat pertama."
             />
           )}
+          <nav aria-label="Pagination riwayat surat" className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            {page > 1 ? <Link href={historyHref(page - 1)} className={buttonSecondary}>Sebelumnya</Link> : <span />}
+            <span className="text-sm text-slate-600">Halaman {page}</span>
+            {letterRows.length > 25 ? <Link href={historyHref(page + 1)} className={buttonSecondary}>Selanjutnya</Link> : <span />}
+          </nav>
         </CardBody>
       </Card>
     </div>

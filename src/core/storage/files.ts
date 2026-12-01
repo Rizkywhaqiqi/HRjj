@@ -36,6 +36,9 @@ function isR2Storage(): boolean {
 }
 
 function r2() {
+  if (process.env.VERCEL_ENV === "preview" && process.env.HR_PREVIEW_ISOLATED !== "true") {
+    throw new Error("Preview R2 access disabled until isolated credentials are provisioned");
+  }
   const accountId = process.env.R2_ACCOUNT_ID;
   const bucket = process.env.R2_BUCKET_NAME;
   const accessKeyId = process.env.R2_ACCESS_KEY_ID;
